@@ -2,15 +2,33 @@ import prisma from "@/lib/db";
 
 export async function getAdminMembers({
   periodId,
+  search = "",
   page = 1,
   pageSize = 8,
 }: {
   periodId?: string;
+  search?: string;
   page?: number;
   pageSize?: number;
 } = {}) {
   const numPeriod = periodId ? parseInt(periodId, 10) : undefined;
-  const where = numPeriod && !isNaN(numPeriod) ? { idPeriode: numPeriod } : {};
+  const q = search.trim();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const where: Record<string, any> = {};
+  if (numPeriod && !isNaN(numPeriod)) {
+    where.idPeriode = numPeriod;
+  }
+  if (q) {
+    where.OR = [
+      { anggota: { namaLengkap: { contains: q } } },
+      { anggota: { nim: { contains: q } } },
+      { anggota: { idPerisai: { contains: q } } },
+      { jabatan: { namaJabatan: { contains: q } } },
+      { departemen: { namaDepartemen: { contains: q } } },
+    ];
+  }
+
   const skip = (page - 1) * pageSize;
 
   const [members, total] = await Promise.all([
@@ -31,6 +49,7 @@ export async function getAdminMembers({
 
   const items = members.map((m) => ({
     id: String(m.idKepengurusan),
+    prn: m.idPerisai,
     name: m.anggota?.namaLengkap || "Tanpa Nama",
     nim: m.anggota?.nim || "-",
     avatarUrl: m.anggota?.fotoUrl || null,

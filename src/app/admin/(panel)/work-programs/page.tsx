@@ -49,7 +49,7 @@ export default async function AdminWorkProgramsPage({
           slug: p.slug,
           status: p.status,
           department: { name: p.department?.nama || "Umum" },
-          period: { name: "Periode Berjalan" },
+          period: { name: p.period?.name || "Periode Berjalan" },
         }))}
         canCreate={canCreate}
         canUpdate={canUpdate}

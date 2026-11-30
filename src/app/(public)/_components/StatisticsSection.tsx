@@ -4,12 +4,19 @@ import { Sparkle } from "./visuals";
 interface StatisticsSectionProps {
   alumniStat: string;
   pengurusCount: string | number;
+  alumniEra?: string;
+  activePeriodLabel?: string;
 }
 
-export function StatisticsSection({ alumniStat, pengurusCount }: StatisticsSectionProps) {
-  // Pastikan alumni memiliki tanda '+' jika angka
+export function StatisticsSection({
+  alumniStat,
+  pengurusCount,
+  alumniEra = "2014 – Sekarang",
+  activePeriodLabel = "Periode 2026/2027",
+}: StatisticsSectionProps) {
+  // Pastikan alumni memiliki tanda '+' jika angka murni
   const formattedAlumni =
-    typeof alumniStat === "string" && !alumniStat.includes("+") && !isNaN(Number(alumniStat))
+    typeof alumniStat === "string" && !alumniStat.includes("+") && !isNaN(Number(alumniStat)) && alumniStat.trim() !== ""
       ? `${alumniStat}+`
       : alumniStat || "300+";
 
@@ -64,7 +71,7 @@ export function StatisticsSection({ alumniStat, pengurusCount }: StatisticsSecti
                 ALUMNI
               </span>
               <span className="text-xs sm:text-sm font-semibold text-zinc-400">
-                2014 – Sekarang
+                {alumniEra}
               </span>
             </div>
 
@@ -115,7 +122,7 @@ export function StatisticsSection({ alumniStat, pengurusCount }: StatisticsSecti
                 PENGURUS AKTIF
               </span>
               <span className="text-xs sm:text-sm font-semibold text-zinc-400">
-                Periode 2026/2027
+                {activePeriodLabel}
               </span>
             </div>
 

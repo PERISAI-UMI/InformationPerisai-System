@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SumberDayaView } from "./SumberDayaView";
 import { getPublicActiveMembers } from "@/features/members/queries.public";
 import { getPublicDepartments } from "@/features/departments/queries.public";
+import { getPublicWorkPrograms } from "@/features/work-programs/queries.public";
 
 export const revalidate = 300;
 
@@ -12,10 +13,17 @@ export const metadata: Metadata = {
 };
 
 export default async function SumberDayaPage() {
-  const [members, departments] = await Promise.all([
+  const [members, departments, workPrograms] = await Promise.all([
     getPublicActiveMembers(),
     getPublicDepartments(),
+    getPublicWorkPrograms(),
   ]);
 
-  return <SumberDayaView members={members} departments={departments} />;
+  return (
+    <SumberDayaView
+      members={members}
+      departments={departments}
+      workPrograms={workPrograms}
+    />
+  );
 }

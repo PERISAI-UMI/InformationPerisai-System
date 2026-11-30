@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/permissions";
 import { slugify, generateUniqueSlug } from "@/lib/slug";
 import { writeAuditLog } from "@/lib/audit";
 import { departmentSchema, type DepartmentInput } from "./schema";
+import { invalidateDepartmentsCache } from "./queries.public";
 import type { ActionResponse } from "@/types";
 import { revalidatePath } from "next/cache";
 
@@ -45,6 +46,8 @@ export async function createDepartmentAction(data: DepartmentInput): Promise<Act
       resourceId: String(dept.idDepartemen),
     });
 
+    invalidateDepartmentsCache();
+    revalidatePath("/");
     revalidatePath("/tentang/sumber-daya");
     revalidatePath("/admin/departments");
     return { success: true, data: { id: String(dept.idDepartemen), slug: dept.slug } };
@@ -93,6 +96,8 @@ export async function updateDepartmentAction(id: string, data: DepartmentInput):
       resourceId: id,
     });
 
+    invalidateDepartmentsCache();
+    revalidatePath("/");
     revalidatePath("/tentang/sumber-daya");
     revalidatePath("/admin/departments");
     return { success: true, data: { id: String(updated.idDepartemen), slug: updated.slug } };
@@ -127,6 +132,8 @@ export async function deleteDepartmentAction(id: string): Promise<ActionResponse
       resourceId: id,
     });
 
+    invalidateDepartmentsCache();
+    revalidatePath("/");
     revalidatePath("/tentang/sumber-daya");
     revalidatePath("/admin/departments");
     return { success: true };

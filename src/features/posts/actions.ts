@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/permissions";
 import { slugify, generateUniqueSlug } from "@/lib/slug";
 import { writeAuditLog } from "@/lib/audit";
 import { postSchema, type PostInput } from "./schema";
+import { invalidatePostsCache } from "./queries.public";
 import type { ActionResponse } from "@/types";
 import { revalidatePath } from "next/cache";
 
@@ -49,7 +50,10 @@ export async function createPostAction(data: PostInput): Promise<ActionResponse>
       details: { title: post.judul },
     });
 
+    invalidatePostsCache();
+    revalidatePath("/");
     revalidatePath("/kabar");
+    revalidatePath("/activity");
     revalidatePath("/admin/posts");
     return { success: true, data: { id: String(post.idBerita), ...post } };
   } catch (err: unknown) {
@@ -101,9 +105,15 @@ export async function updatePostAction(id: string, data: PostInput): Promise<Act
       action: "UPDATE_POST",
       resource: "posts",
       resourceId: id,
+      details: { title: updated.judul, status: updated.status },
     });
 
+    invalidatePostsCache();
+    revalidatePath("/");
     revalidatePath("/kabar");
+    revalidatePath("/activity");
+    revalidatePath(`/kabar/${updated.slug}`);
+    revalidatePath(`/activity/${updated.slug}`);
     revalidatePath("/admin/posts");
     return { success: true, data: { id: String(updated.idBerita), ...updated } };
   } catch (err: unknown) {
@@ -121,15 +131,20 @@ export async function deletePostAction(id: string): Promise<ActionResponse> {
   if (isNaN(numId)) return { success: false, message: "ID postingan tidak valid." };
 
   try {
+    const existing = await prisma.tBerita.findUnique({ where: { idBerita: numId } });
     await prisma.tBerita.delete({ where: { idBerita: numId } });
     await writeAuditLog({
       userId: session.user.id,
       action: "DELETE_POST",
       resource: "posts",
       resourceId: id,
+      details: existing ? { title: existing.judul } : undefined,
     });
 
+    invalidatePostsCache();
+    revalidatePath("/");
     revalidatePath("/kabar");
+    revalidatePath("/activity");
     revalidatePath("/admin/posts");
     return { success: true };
   } catch (err: unknown) {

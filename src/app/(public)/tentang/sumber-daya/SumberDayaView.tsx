@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
 import type { PublicMemberItem } from "@/features/members/queries.public";
 import type { PublicDepartmentItem } from "@/features/departments/queries.public";
+import type { PublicWorkProgramItem } from "@/features/work-programs/queries.public";
 
 const GOLD = "#FFB22C";
 const BG = "#17171a";
@@ -264,6 +265,12 @@ function PersonCard({
 
   const activeSocials = socials ? socials.slice(0, 5) : [];
 
+  const hasCustomPhoto =
+    photoUrl &&
+    photoUrl.trim() !== "" &&
+    !photoUrl.includes("maskot.png") &&
+    !photoUrl.includes("og-default");
+
   return (
     <div
       className={`relative w-full ${isMini
@@ -306,9 +313,9 @@ function PersonCard({
 
       {/* Area Gambar / Placeholder */}
       <div className="w-full h-full relative">
-        {photoUrl ? (
+        {hasCustomPhoto ? (
           <Image
-            src={photoUrl}
+            src={photoUrl!}
             alt={name}
             fill
             sizes="(max-width: 640px) 150px, 220px"
@@ -520,6 +527,13 @@ const STAF_AHLI_LIST = [
 /* Fitur: Auto-scroll Halus, Drag/Touch Swipe, Looping Kembali ke Awal*/
 /* dan Sorotan Kartu Aktif di Tengah                                 */
 /* ------------------------------------------------------------------ */
+interface CarouselPersonItem {
+  name: string;
+  role: string;
+  photoUrl?: string | null;
+  socials?: SocialLink[];
+}
+
 function KadepCarouselSection({
   items,
 }: {
@@ -685,7 +699,13 @@ function KadepCarouselSection({
                       : "z-10 scale-[0.84] sm:scale-[0.86] opacity-35 sm:opacity-45"
                   } w-[115px] sm:w-[170px] md:w-[205px] lg:w-[225px]`}
                 >
-                  <PersonCard name={item.name} role={item.role} photoUrl={item.photoUrl} socials={item.socials} size="standard" />
+                  <PersonCard
+                    name={item.name}
+                    role={item.role}
+                    photoUrl={item.photoUrl}
+                    socials={item.socials}
+                    size="standard"
+                  />
                 </div>
               );
             })}
@@ -901,7 +921,13 @@ function StafAhliCarouselSection({
                       : "z-0 scale-[0.78] sm:scale-[0.8] opacity-20 sm:opacity-30"
                   } w-[100px] sm:w-[155px] md:w-[185px] lg:w-[205px]`}
                 >
-                  <PersonCard name={item.name} role={item.role} photoUrl={item.photoUrl} socials={item.socials} size="standard" />
+                  <PersonCard
+                    name={item.name}
+                    role={item.role}
+                    photoUrl={item.photoUrl}
+                    socials={item.socials}
+                    size="standard"
+                  />
                 </div>
               );
             })}
@@ -1045,7 +1071,9 @@ function memberToSocials(m: PublicMemberItem): SocialLink[] {
   if (m.instagramUsername) {
     const clean = m.instagramUsername.replace(/^@/, "").trim();
     if (clean) {
-      const url = clean.startsWith("http") ? clean : `https://instagram.com/${clean}`;
+      const url = clean.startsWith("http")
+        ? clean.replace("instagram.com/com/", "instagram.com/")
+        : `https://instagram.com/${clean}`;
       list.push({ platform: "instagram", url });
     }
   }
@@ -1055,28 +1083,44 @@ function memberToSocials(m: PublicMemberItem): SocialLink[] {
 function toPersonEntry(m: PublicMemberItem, fallbackRole?: string): PersonEntry {
   return {
     name: m.name,
-    role: (m.position || fallbackRole || "PENGURUS").toUpperCase(),
+    role: (m.position || fallbackRole || "PENGURUS")
+      .toUpperCase()
+      .replace("KEPALA DEPARTEMEN", "KADEP"),
     photoUrl: m.photoUrl,
     socials: memberToSocials(m),
   };
 }
 
-interface SumberDayaViewProps {
+export interface SumberDayaViewProps {
   members?: PublicMemberItem[];
   departments?: PublicDepartmentItem[];
+  workPrograms?: PublicWorkProgramItem[];
 }
 
-export function SumberDayaView({ members = [], departments = [] }: SumberDayaViewProps) {
+export function SumberDayaView({
+  members = [],
+  departments = [],
+  workPrograms = [],
+}: SumberDayaViewProps = {}) {
   const [selectedDept, setSelectedDept] = useState<DepartmentInfo | null>(null);
 
   const { pembina, ketuaUmum, sekretaris, bendahara, kadepItems, stafItems } = useMemo(() => {
-    const pembinaDb = members.find((m) => m.tier === "pembina");
+    const pembinaDb = members.find(
+      (m) => m.tier === "pembina" || m.position.toLowerCase().includes("pembina")
+    );
     const intiList = members.filter((m) => m.tier === "inti");
     const ketumDb = intiList.find((m) => /ketua/i.test(m.position)) || intiList[0];
     const sekumDb = intiList.find((m) => /sekretaris/i.test(m.position));
     const bendumDb = intiList.find((m) => /bendahara/i.test(m.position));
-    const kadepDb = members.filter((m) => m.tier === "kadep");
-    const stafDb = members.filter((m) => m.tier === "staf");
+    const kadepDb = members.filter(
+      (m) =>
+        m.tier === "kadep" ||
+        m.position.toLowerCase().includes("kepala departemen") ||
+        m.position.toLowerCase().includes("kadep")
+    );
+    const stafDb = members.filter(
+      (m) => m.tier === "staf" || m.position.toLowerCase().includes("staf")
+    );
 
     return {
       pembina: pembinaDb ? toPersonEntry(pembinaDb, "PEMBINA") : { name: "Dewan Pembina", role: "PEMBINA" },
@@ -1105,6 +1149,20 @@ export function SumberDayaView({ members = [], departments = [] }: SumberDayaVie
       const missionLines = d.mission
         ? d.mission.split(/\r?\n|;/).map((s) => s.replace(/^[-•*\d.)\s]+/, "").trim()).filter(Boolean)
         : [];
+      const deptWorkPrograms = workPrograms
+        .filter(
+          (wp) =>
+            wp.department?.slug?.toUpperCase() === codeUpper ||
+            wp.department?.code?.toUpperCase() === codeUpper ||
+            wp.department?.name?.toUpperCase().includes(codeUpper)
+        )
+        .map((wp) => wp.name);
+      const mergedPrograms =
+        deptWorkPrograms.length > 0
+          ? deptWorkPrograms
+          : d.programNames.length > 0
+          ? d.programNames
+          : preset?.programs || [];
 
       return {
         code: codeUpper,
@@ -1113,11 +1171,11 @@ export function SumberDayaView({ members = [], departments = [] }: SumberDayaVie
         tagline: d.shortDescription || preset?.tagline || `Departemen ${d.name}`,
         desc: d.description || d.shortDescription || preset?.desc || "",
         focus: missionLines.length > 0 ? missionLines : preset?.focus || [],
-        programs: d.programNames.length > 0 ? d.programNames : preset?.programs || [],
+        programs: mergedPrograms,
         groupPhotoUrl: d.groupPhotoUrl || null,
       };
     });
-  }, [departments]);
+  }, [departments, workPrograms]);
 
   return (
     <div
@@ -1397,7 +1455,7 @@ export function SumberDayaView({ members = [], departments = [] }: SumberDayaVie
         {/* ======================================================== */}
         {/* 3. SECTION DEPARTEMEN (3 CARD PER BARIS - MAKSIMAL RUANG)*/}
         {/* ======================================================== */}
-        <section className="relative mt-8 mb-2">
+        <section id="proker" className="relative mt-8 mb-2 scroll-mt-24">
           <Sparkle className="top-[-20px] left-[15%]" size={24} delay={0.4} float />
           <Sparkle className="top-[-10px] right-[15%]" size={20} delay={1.7} />
 

@@ -66,15 +66,16 @@ export function ConfirmDelete({
 
       <Dialog
         isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
+        onClose={() => !isLoading && setIsOpen(false)}
         title={title}
         description={description}
       >
-        <div className="mt-6 flex justify-end gap-3">
+        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-white/10">
           <Button
             type="button"
             variant="outline"
-            size="md"
+            size="sm"
+            className="px-4 py-2 rounded-xl text-xs font-semibold"
             onClick={() => setIsOpen(false)}
             disabled={isLoading}
           >
@@ -83,11 +84,12 @@ export function ConfirmDelete({
           <Button
             type="button"
             variant="danger"
-            size="md"
+            size="sm"
+            className="px-4 py-2 rounded-xl text-xs font-bold"
             onClick={handleConfirm}
             isLoading={isLoading}
           >
-            Ya, Hapus Data
+            {isLoading ? "Menghapus..." : "Ya, Hapus Data"}
           </Button>
         </div>
       </Dialog>

@@ -54,11 +54,15 @@ export function UserTable({
   };
 
   const getRoleBadge = (role: string) => {
-    switch (role) {
+    switch (role.toUpperCase()) {
       case "SUPER_ADMIN":
-        return <Badge variant="primary">Admin Utama</Badge>;
+        return <Badge variant="primary">Super Admin</Badge>;
       case "ADMIN":
-        return <Badge variant="info">Administrator</Badge>;
+      case "BPH":
+      case "PENGURUS_INTI":
+        return <Badge variant="info">Pengurus Inti</Badge>;
+      case "KADEP":
+        return <Badge variant="warning">Kepala Departemen</Badge>;
       case "EDITOR":
         return <Badge variant="neutral">Editor Konten</Badge>;
       default:
@@ -89,10 +93,10 @@ export function UserTable({
       <TableHeader>
         <TableRow>
           <TableHead>Nama Pengguna</TableHead>
+          <TableHead>ID PRN</TableHead>
           <TableHead>Email</TableHead>
           <TableHead>Peran</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead>Kontribusi</TableHead>
           <TableHead>Bergabung</TableHead>
           {canUpdate && (
             <TableHead className="text-right w-44 whitespace-nowrap">Aksi</TableHead>
@@ -103,6 +107,7 @@ export function UserTable({
         {users.map((u) => (
           <TableRow key={u.id}>
             <TableCell className="font-semibold text-white min-w-[160px]">{u.name}</TableCell>
+            <TableCell className="font-mono text-xs text-[#FFB22C] font-bold">{u.id}</TableCell>
             <TableCell className="text-zinc-300">{u.email}</TableCell>
             <TableCell>{getRoleBadge(u.role)}</TableCell>
             <TableCell>
@@ -111,9 +116,6 @@ export function UserTable({
               ) : (
                 <Badge variant="danger">Nonaktif</Badge>
               )}
-            </TableCell>
-            <TableCell className="text-xs text-zinc-400">
-              {u._count?.posts ?? 0} artikel / {u._count?.uploadedMedia ?? 0} media
             </TableCell>
             <TableCell className="text-xs text-zinc-400">{formatDateIndonesian(u.createdAt)}</TableCell>
             {canUpdate && (

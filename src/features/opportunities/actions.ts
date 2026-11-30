@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/permissions";
 import { slugify, generateUniqueSlug } from "@/lib/slug";
 import { writeAuditLog } from "@/lib/audit";
 import { opportunitySchema, type OpportunityInput } from "./schema";
+import { invalidateOpportunitiesCache } from "./queries.public";
 import type { ActionResponse } from "@/types";
 import { revalidatePath } from "next/cache";
 
@@ -52,9 +53,13 @@ export async function createOpportunityAction(data: OpportunityInput): Promise<A
       action: "CREATE_OPPORTUNITY",
       resource: "opportunities",
       resourceId: String(opp.idKompetisi),
+      details: { title: opp.namaKompetisi },
     });
 
+    invalidateOpportunitiesCache();
+    revalidatePath("/");
     revalidatePath("/peluang");
+    revalidatePath("/competition");
     revalidatePath("/admin/opportunities");
     return { success: true, data: { id: String(opp.idKompetisi), slug: opp.slug } };
   } catch (err: unknown) {
@@ -105,9 +110,15 @@ export async function updateOpportunityAction(id: string, data: OpportunityInput
       action: "UPDATE_OPPORTUNITY",
       resource: "opportunities",
       resourceId: id,
+      details: { title: updated.namaKompetisi },
     });
 
+    invalidateOpportunitiesCache();
+    revalidatePath("/");
     revalidatePath("/peluang");
+    revalidatePath("/competition");
+    revalidatePath(`/peluang/${updated.slug}`);
+    revalidatePath(`/competition/${updated.slug}`);
     revalidatePath("/admin/opportunities");
     return { success: true, data: { id: String(updated.idKompetisi), slug: updated.slug } };
   } catch (err: unknown) {
@@ -127,15 +138,20 @@ export async function deleteOpportunityAction(id: string): Promise<ActionRespons
   }
 
   try {
+    const existing = await prisma.tKompetisi.findUnique({ where: { idKompetisi: idNum } });
     await prisma.tKompetisi.delete({ where: { idKompetisi: idNum } });
     await writeAuditLog({
       userId: session.user.id,
       action: "DELETE_OPPORTUNITY",
       resource: "opportunities",
       resourceId: id,
+      details: existing ? { title: existing.namaKompetisi } : undefined,
     });
 
+    invalidateOpportunitiesCache();
+    revalidatePath("/");
     revalidatePath("/peluang");
+    revalidatePath("/competition");
     revalidatePath("/admin/opportunities");
     return { success: true };
   } catch (err: unknown) {

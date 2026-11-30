@@ -1,24 +1,60 @@
+"use client";
+
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { GOLD, Sparkle } from "./visuals";
 
-interface FocusProgramSectionProps {
-  featuredProker: {
+export interface FocusProgramItem {
+  id: string;
+  name: string;
+  slug: string;
+  summary?: string | null;
+  description?: string;
+  objectives?: string | null;
+  targetDate?: string | null;
+  status: string;
+  coverImageUrl?: string | null;
+  department?: {
     id: string;
     name: string;
-    slug: string;
-    summary?: string | null;
-    description?: string;
-    status: string;
-    coverImageUrl?: string | null;
-  };
+    slug?: string;
+    code?: string | null;
+  } | null;
+  period?: {
+    name: string;
+  } | null;
+}
+
+interface FocusProgramSectionProps {
+  programs?: FocusProgramItem[];
+  featuredProker: FocusProgramItem;
   prokerDescription: string;
 }
 
 export function FocusProgramSection({
+  programs = [],
   featuredProker,
   prokerDescription,
 }: FocusProgramSectionProps) {
+  const list = programs.length > 0 ? programs : [featuredProker];
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const safeIndex = activeIndex >= list.length ? 0 : activeIndex;
+  const currentProker = list[safeIndex] || featuredProker;
+  const currentDescription =
+    currentProker.description ||
+    currentProker.summary ||
+    prokerDescription;
+
+  const handlePrev = () => {
+    setActiveIndex((prev) => (prev <= 0 ? list.length - 1 : prev - 1));
+  };
+
+  const handleNext = () => {
+    setActiveIndex((prev) => (prev >= list.length - 1 ? 0 : prev + 1));
+  };
+
   return (
     <section className="relative pb-10 pt-4 sm:pb-14">
       <Sparkle className="left-[6%] top-24 hidden md:block" size={22} delay={0.9} />
@@ -45,7 +81,8 @@ export function FocusProgramSection({
                   <div
                     key={offset}
                     aria-hidden
-                    className="absolute inset-y-0 w-full rounded-2xl border-2"
+                    onClick={handleNext}
+                    className="absolute inset-y-0 w-full rounded-2xl border-2 cursor-pointer transition-transform hover:-translate-x-1"
                     style={{
                       left: `-${offset}px`,
                       borderColor: `${GOLD}77`,
@@ -56,18 +93,17 @@ export function FocusProgramSection({
                 ))}
 
                 {/* Poster utama: Default Obsidian Gold Card jika tidak ada cover khusus */}
-                {featuredProker.coverImageUrl && !featuredProker.coverImageUrl.includes("og-default") ? (
+                {currentProker.coverImageUrl && !currentProker.coverImageUrl.includes("og-default") ? (
                   <div
                     className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border-[3px] shadow-2xl"
                     style={{ borderColor: GOLD }}
                   >
                     <Image
-                      src={featuredProker.coverImageUrl}
-                      alt={featuredProker.name}
+                      src={currentProker.coverImageUrl}
+                      alt={currentProker.name}
                       fill
                       sizes="(max-width: 640px) 256px, (max-width: 1024px) 304px, 352px"
                       className="object-cover"
-                      loading="lazy"
                     />
                   </div>
                 ) : (
@@ -80,18 +116,20 @@ export function FocusProgramSection({
                     <div className="pointer-events-none absolute -left-12 -bottom-12 h-36 w-36 rounded-full bg-[#FFA000]/10 blur-2xl" />
 
                     {/* Header Tag */}
-                    <div className="relative z-10 flex items-center justify-between">
+                    <div className="relative z-10 flex items-center justify-between gap-2">
                       <span
-                        className="rounded-full px-3 py-1 text-[10px] sm:text-xs font-extrabold uppercase tracking-widest backdrop-blur-md"
+                        className="rounded-full px-3 py-1 text-[10px] sm:text-xs font-extrabold uppercase tracking-widest backdrop-blur-md truncate"
                         style={{
                           background: "rgba(27, 27, 31, 0.85)",
                           color: GOLD,
                           border: `1px solid ${GOLD}66`,
                         }}
                       >
-                        ✦ PROGRAM UNGGULAN ✦
+                        ✦ {currentProker.department?.code || currentProker.department?.name || "PROGRAM UNGGULAN"} ✦
                       </span>
-                      <span className="text-xs text-[#FFB22C] font-bold">2026</span>
+                      <span className="text-xs text-[#FFB22C] font-bold shrink-0">
+                        {list.length > 1 ? `${safeIndex + 1}/${list.length}` : "2026"}
+                      </span>
                     </div>
 
                     {/* Center Emblem: Futuristic Gold Shield Box & Title */}
@@ -103,21 +141,20 @@ export function FocusProgramSection({
                           width={64}
                           height={64}
                           className="h-14 w-14 sm:h-16 sm:w-16 object-contain drop-shadow"
-                          loading="lazy"
                         />
                       </div>
                       <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#FFB22C]">
-                        UKM PERISAI UMI
+                        {currentProker.department?.name || "UKM PERISAI UMI"}
                       </span>
                       <h4 className="mt-1 text-lg sm:text-xl font-black text-white line-clamp-2 leading-tight">
-                        {featuredProker.name}
+                        {currentProker.name}
                       </h4>
                     </div>
 
                     {/* Bottom Footer Info */}
                     <div className="relative z-10 border-t border-white/10 pt-3">
-                      <p className="text-[10px] sm:text-xs text-zinc-300 font-medium">
-                        Pusat Pengembangan Riset Mahasiswa
+                      <p className="text-[10px] sm:text-xs text-zinc-300 font-medium truncate">
+                        {currentProker.targetDate || "Pusat Pengembangan Riset Mahasiswa"}
                       </p>
                       <div className="mt-1 flex items-center justify-center gap-2 text-[10px] font-bold text-[#FFB22C]">
                         <span>Inovasi</span>
@@ -133,16 +170,48 @@ export function FocusProgramSection({
                 {/* Tombol panah di sisi kiri poster utama */}
                 <button
                   type="button"
+                  onClick={handlePrev}
                   aria-label="Program sebelumnya"
-                  className="absolute -left-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#1b1b1f] text-xl font-bold shadow-lg ring-2 ring-white transition hover:scale-110"
+                  className="absolute -left-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#1b1b1f] text-xl font-bold shadow-lg ring-2 ring-white transition hover:scale-110 active:scale-95 cursor-pointer"
                   style={{ color: GOLD }}
                 >
                   ←
                 </button>
+
+                {list.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    aria-label="Program selanjutnya"
+                    className="absolute -right-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#1b1b1f] text-xl font-bold shadow-lg ring-2 ring-white transition hover:scale-110 active:scale-95 cursor-pointer"
+                    style={{ color: GOLD }}
+                  >
+                    →
+                  </button>
+                )}
               </div>
 
+              {/* Indikator dot jika lebih dari 1 proker */}
+              {list.length > 1 && (
+                <div className="mt-4 flex w-64 sm:w-76 lg:w-80 xl:w-88 items-center justify-center gap-1.5">
+                  {list.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveIndex(idx)}
+                      aria-label={`Pilih program kerja ${item.name}`}
+                      className={`h-2 rounded-full transition-all cursor-pointer ${
+                        idx === safeIndex
+                          ? "w-6 bg-[#FFB22C]"
+                          : "w-2 bg-white/25 hover:bg-white/50"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+
               {/* Tautan Pelajari Selengkapnya PAS persis di bawah gambar poster */}
-              <div className="mt-5 w-64 text-center sm:w-76 lg:w-80 xl:w-88">
+              <div className="mt-4 w-64 text-center sm:w-76 lg:w-80 xl:w-88">
                 <Link
                   href="/tentang/sumber-daya#proker"
                   className="inline-flex items-center gap-2 text-base font-bold underline underline-offset-4 transition hover:brightness-125"
@@ -155,8 +224,7 @@ export function FocusProgramSection({
 
             {/* Caption header pada tampilan mobile: tampil tepat setelah gambar */}
             <p className="mx-auto max-w-sm pt-6 text-center text-sm leading-relaxed text-zinc-100 lg:hidden">
-              UKM Perisai (Pusat Pengembangan Riset Mahasiswa) memiliki beberapa program kerja
-              sebagai penunjang mahasiswa inovatif
+              {currentDescription}
             </p>
           </div>
 
@@ -165,15 +233,30 @@ export function FocusProgramSection({
             className="relative hidden rounded-3xl border-[3px] p-8 sm:p-10 lg:col-span-7 lg:block lg:p-12 shadow-2xl"
             style={{ borderColor: GOLD }}
           >
+            {currentProker.department?.name && (
+              <span className="inline-block mb-3 rounded-full border border-[#FFB22C]/40 bg-[#FFB22C]/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#FFB22C]">
+                {currentProker.department.name}
+              </span>
+            )}
             <h3 className="text-3xl font-bold sm:text-4xl lg:text-5xl" style={{ color: GOLD }}>
-              {featuredProker.name}
+              {currentProker.name}
             </h3>
             <p className="mt-3 text-xl sm:text-2xl font-semibold">
-              Salam Inovator
+              {currentProker.targetDate ? `Target Pelaksanaan: ${currentProker.targetDate}` : "Salam Inovator"}
             </p>
             <p className="mt-6 whitespace-pre-line text-base sm:text-lg leading-relaxed text-zinc-100">
-              {prokerDescription}
+              {currentDescription}
             </p>
+            {currentProker.objectives && currentProker.objectives !== currentDescription && (
+              <div className="mt-6 pt-5 border-t border-white/10">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#FFB22C] mb-1.5">
+                  Tujuan &amp; Indikator Keberhasilan
+                </p>
+                <p className="text-sm sm:text-base text-zinc-300 leading-relaxed whitespace-pre-line">
+                  {currentProker.objectives}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>

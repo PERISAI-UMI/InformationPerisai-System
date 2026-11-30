@@ -20,7 +20,7 @@ export const revalidate = 60;
 
 export default async function HomePage() {
   const [postsData, workPrograms, statistics, activeMembers, opportunitiesData, publicSettings] = await Promise.all([
-    getPublishedPosts({ pageSize: 6 }),
+    getPublishedPosts({ pageSize: 12 }),
     getPublicWorkPrograms(),
     getPublicStatistics(),
     getPublicActiveMembers(),
@@ -33,8 +33,14 @@ export default async function HomePage() {
   const videoProfileWatchUrl = toYouTubeWatchUrl(videoProfileUrl);
 
   const alumniStat =
-    statistics.find((s) => s.label.toLowerCase().includes("alumni"))?.value || "300+";
-  const pengurusCount = activeMembers.length > 0 ? activeMembers.length : "40";
+    publicSettings.stat_alumni_count ||
+    statistics.find((s) => s.label.toLowerCase().includes("alumni"))?.value ||
+    "300+";
+  const pengurusCount =
+    publicSettings.stat_pengurus_count ||
+    (activeMembers.length > 0 ? activeMembers.length : "42");
+  const alumniEra = publicSettings.stat_alumni_era_label || "2014 – Sekarang";
+  const activePeriodLabel = publicSettings.stat_active_period_label || "Periode 2026/2027";
 
   const featuredProker = workPrograms[0] || {
     id: "proker-fgd",
@@ -272,6 +278,7 @@ export default async function HomePage() {
 
       {/* 3. PROGRAM KERJA UNGGULAN */}
       <FocusProgramSection
+        programs={workPrograms}
         featuredProker={featuredProker}
         prokerDescription={prokerDescription}
       />
@@ -283,6 +290,8 @@ export default async function HomePage() {
       <StatisticsSection
         alumniStat={alumniStat}
         pengurusCount={pengurusCount}
+        alumniEra={alumniEra}
+        activePeriodLabel={activePeriodLabel}
       />
 
       {/* Garis: Statistik -> News */}

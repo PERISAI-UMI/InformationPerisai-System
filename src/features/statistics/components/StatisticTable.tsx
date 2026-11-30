@@ -66,8 +66,8 @@ export function StatisticTable({
       <TableHeader>
         <TableRow>
           <TableHead>Urutan</TableHead>
-          <TableHead>Ikon</TableHead>
           <TableHead>Indikator</TableHead>
+          <TableHead>Keterangan</TableHead>
           <TableHead>Nilai</TableHead>
           <TableHead>Status</TableHead>
           {canUpdate && (
@@ -79,19 +79,11 @@ export function StatisticTable({
         {statistics.map((s) => (
           <TableRow key={s.id}>
             <TableCell className="w-16 font-mono text-xs text-zinc-400">{s.orderIndex}</TableCell>
-            <TableCell className="text-xl">
-              {s.icon ? (
-                <span>{s.icon}</span>
-              ) : (
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FFB22C]/10 text-[#FFB22C]">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                </div>
-              )}
+            <TableCell className="font-semibold text-white min-w-[160px] text-sm">{s.label}</TableCell>
+            <TableCell className="text-xs text-zinc-400">
+              {s.icon || "-"}
             </TableCell>
-            <TableCell className="font-semibold text-white min-w-[180px]">{s.label}</TableCell>
-            <TableCell className="font-mono font-bold text-[#FFB22C]">
+            <TableCell className="font-mono font-bold text-sm text-[#FFB22C]">
               {s.value} {s.suffix || ""}
             </TableCell>
             <TableCell>

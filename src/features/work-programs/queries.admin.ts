@@ -7,9 +7,10 @@ export async function getAdminWorkPrograms({ page = 1, pageSize = 8 } = {}) {
     prisma.tProker.findMany({
       skip,
       take: pageSize,
-      orderBy: { idProker: "desc" },
+      orderBy: [{ urutan: "asc" }, { idProker: "desc" }],
       include: {
         departemen: { select: { idDepartemen: true, namaDepartemen: true, singkatan: true } },
+        periode: { select: { idPeriode: true, namaPeriode: true } },
       },
     }),
     prisma.tProker.count(),
@@ -21,8 +22,10 @@ export async function getAdminWorkPrograms({ page = 1, pageSize = 8 } = {}) {
       name: p.namaProker,
       title: p.namaProker,
       slug: p.slug,
-      summary: p.deskripsi,
+      summary: p.indikatorKeberhasilan || p.deskripsi,
       description: p.deskripsi || "",
+      objectives: p.indikatorKeberhasilan || null,
+      targetDate: p.targetPelaksanaan || null,
       status: p.status,
       coverImageUrl: p.fotoCover || null,
       documentationUrl: p.fotoDokumentasi || null,
@@ -35,6 +38,12 @@ export async function getAdminWorkPrograms({ page = 1, pageSize = 8 } = {}) {
             code: p.departemen.singkatan,
           }
         : null,
+      period: p.periode
+        ? {
+            id: String(p.periode.idPeriode),
+            name: p.periode.namaPeriode,
+          }
+        : { id: "1", name: "Periode Berjalan" },
       createdAt: p.createdAt,
     })),
     total,
@@ -65,7 +74,9 @@ export async function getAdminWorkProgramById(id: string) {
     slug: p.slug,
     departmentId: String(p.idDepartemen),
     periodId: String(p.idPeriode),
-    summary: p.deskripsi,
+    summary: p.indikatorKeberhasilan,
+    objectives: p.indikatorKeberhasilan,
+    targetDate: p.targetPelaksanaan,
     content: p.deskripsi || "",
     description: p.deskripsi || "",
     status: p.status,
