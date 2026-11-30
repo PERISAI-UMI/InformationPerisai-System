@@ -22,18 +22,26 @@ export default async function AdminEditWorkProgramPage({
     notFound();
   }
 
+  const rawStatus = (proker.status || "").toUpperCase();
+  const mappedStatus: "PLANNED" | "ONGOING" | "COMPLETED" | "CANCELLED" =
+    rawStatus === "ONGOING" || rawStatus === "BERJALAN" || rawStatus === "PUBLISHED"
+      ? "ONGOING"
+      : rawStatus === "COMPLETED" || rawStatus === "SELESAI" || rawStatus === "TERLAKSANA"
+      ? "COMPLETED"
+      : rawStatus === "CANCELLED" || rawStatus === "DIBATALKAN"
+      ? "CANCELLED"
+      : "PLANNED";
+
   const initialData = {
     id: proker.id,
     name: proker.title,
     slug: proker.slug,
     departmentId: proker.departmentId,
-    periodId: periods[0]?.id || "",
+    periodId: proker.periodId || periods[0]?.id || "",
     description: proker.content || "",
-    objectives: proker.summary,
-    targetDate: null,
-    status: (["PLANNED", "ONGOING", "COMPLETED", "CANCELLED"].includes(proker.status.toUpperCase())
-      ? (proker.status.toUpperCase() as "PLANNED" | "ONGOING" | "COMPLETED" | "CANCELLED")
-      : "PLANNED"),
+    objectives: proker.objectives || "",
+    targetDate: proker.targetDate || "",
+    status: mappedStatus,
     coverImageUrl: proker.coverMediaId,
   };
 

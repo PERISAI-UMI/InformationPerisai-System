@@ -31,7 +31,10 @@ export interface PublicOpportunityResult {
 }
 
 const oppCache = new Map<string, { data: PublicOpportunityResult; expiry: number }>();
-const OPP_TTL_MS = 3 * 60 * 1000; // 3 menit cache
+
+export function invalidateOpportunitiesCache(): void {
+  oppCache.clear();
+}
 
 export const getPublicOpportunities = cache(async function getPublicOpportunities({
   type,
@@ -39,16 +42,10 @@ export const getPublicOpportunities = cache(async function getPublicOpportunitie
   search,
   onlyOpen = false,
 }: GetPublicOpportunitiesParams = {}): Promise<PublicOpportunityResult> {
-  const cacheKey = `${type || ""}:${category || ""}:${search || ""}:${onlyOpen}`;
   const now = Math.floor(Date.now() / 1000);
-  const cached = oppCache.get(cacheKey);
-
-  if (cached && cached.expiry > Date.now()) {
-    return cached.data;
-  }
 
   const where: Record<string, unknown> = {
-    status: "published",
+    status: { in: ["published", "PUBLISHED", "open", "OPEN", "aktif"] },
   };
 
   if (type && type !== "Semua") {
@@ -97,7 +94,7 @@ export const getPublicOpportunities = cache(async function getPublicOpportunitie
         ],
       }),
       prisma.tKompetisi.findMany({
-        where: { status: "published" },
+        where: { status: { in: ["published", "PUBLISHED", "open", "OPEN", "aktif"] } },
         select: { tipe: true, kategori: true, deadlinePendaftaran: true },
       }),
     ]);
@@ -145,11 +142,9 @@ export const getPublicOpportunities = cache(async function getPublicOpportunitie
       total: items.length,
     };
 
-    oppCache.set(cacheKey, { data: result, expiry: Date.now() + OPP_TTL_MS });
     return result;
   } catch (err) {
     console.warn("Notice: failed to load T_Kompetisi:", err);
-    if (cached) return cached.data;
     return {
       items: [],
       typeCounts: { Semua: 0, lomba: 0, beasiswa: 0, hibah: 0, seminar: 0 },
@@ -162,7 +157,7 @@ export const getPublicOpportunityBySlug = cache(async function getPublicOpportun
   const now = Math.floor(Date.now() / 1000);
   try {
     const op = await prisma.tKompetisi.findFirst({
-      where: { slug, status: "published" },
+      where: { slug, status: { in: ["published", "PUBLISHED", "open", "OPEN", "aktif"] } },
       select: {
         idKompetisi: true,
         tipe: true,

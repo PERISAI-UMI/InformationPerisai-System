@@ -2,13 +2,14 @@ import Link from "next/link";
 import { getAdminMembers } from "@/features/members/queries.admin";
 import { MemberTable } from "@/features/members/components/MemberTable";
 import { Pagination } from "@/components/common/Pagination";
+import { AdminSearchBar } from "@/components/common/AdminSearchBar";
 import { requirePermission } from "@/lib/permissions.server";
 import { hasPermission } from "@/lib/permissions";
 
 export default async function AdminMembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ periodId?: string; page?: string }>;
+  searchParams: Promise<{ periodId?: string; page?: string; q?: string }>;
 }) {
   const session = await requirePermission("members:read");
   const user = session.user;
@@ -16,9 +17,9 @@ export default async function AdminMembersPage({
   const canUpdate = hasPermission(user, "members:update");
   const canDelete = hasPermission(user, "members:delete");
 
-  const { periodId, page: pageStr } = await searchParams;
+  const { periodId, page: pageStr, q: search } = await searchParams;
   const page = parseInt(pageStr || "1", 10);
-  const data = await getAdminMembers({ periodId, page, pageSize: 8 });
+  const data = await getAdminMembers({ periodId, search, page, pageSize: 8 });
 
   return (
     <div className="space-y-6">
@@ -42,10 +43,17 @@ export default async function AdminMembersPage({
         )}
       </div>
 
+      <AdminSearchBar
+        placeholder="Cari nama pengurus, NIM, PRN, jabatan, atau departemen..."
+        totalCount={data.total}
+        countLabel="pengurus"
+      />
+
       <MemberTable
         members={data.items.map((m) => ({
           id: m.id,
           name: m.name,
+          nim: m.nim,
           roleOrTitle: m.roleOrTitle,
           isActive: m.isActive,
           department: m.department ? { name: m.department.nama } : null,
@@ -62,6 +70,7 @@ export default async function AdminMembersPage({
         createPageUrl={(p) => {
           const params = new URLSearchParams();
           if (periodId) params.set("periodId", periodId);
+          if (search) params.set("q", search);
           params.set("page", String(p));
           return `/admin/members?${params.toString()}`;
         }}

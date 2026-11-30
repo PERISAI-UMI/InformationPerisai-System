@@ -243,6 +243,7 @@ function TeamGroupPlaceholder() {
 interface PersonCardProps {
   name: string;
   role: string;
+  photoUrl?: string | null;
   socials?: SocialLink[];
   compact?: boolean;
   size?: "standard" | "compact" | "mini";
@@ -251,6 +252,7 @@ interface PersonCardProps {
 function PersonCard({
   name,
   role,
+  photoUrl,
   socials,
   compact = false,
   size = "standard",
@@ -260,9 +262,15 @@ function PersonCard({
 
   // Default fallback: 1 icon LinkedIn jika tidak diisi secara custom
   const activeSocials =
-    socials !== undefined
+    socials && socials.length > 0
       ? socials.slice(0, 5)
       : ([{ platform: "linkedin", url: "https://www.linkedin.com" }] as SocialLink[]);
+
+  const hasCustomPhoto =
+    photoUrl &&
+    photoUrl.trim() !== "" &&
+    !photoUrl.includes("maskot.png") &&
+    !photoUrl.includes("og-default");
 
   return (
     <div
@@ -306,7 +314,17 @@ function PersonCard({
 
       {/* Area Gambar / Placeholder */}
       <div className="w-full h-full relative">
-        <PersonPlaceholder />
+        {hasCustomPhoto ? (
+          <Image
+            src={photoUrl!}
+            alt={name}
+            fill
+            sizes="220px"
+            className="object-cover"
+          />
+        ) : (
+          <PersonPlaceholder />
+        )}
       </div>
 
       {/* Bottom Nameplate Overlay: Hanya Nama & Jabatan */}
@@ -502,10 +520,17 @@ const STAF_AHLI_LIST = [
 /* Fitur: Auto-scroll Halus, Drag/Touch Swipe, Looping Kembali ke Awal*/
 /* dan Sorotan Kartu Aktif di Tengah                                 */
 /* ------------------------------------------------------------------ */
+interface CarouselPersonItem {
+  name: string;
+  role: string;
+  photoUrl?: string | null;
+  socials?: SocialLink[];
+}
+
 function KadepCarouselSection({
   items,
 }: {
-  items: typeof KADEP_LIST;
+  items: CarouselPersonItem[];
 }) {
   const N = items.length;
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -667,7 +692,13 @@ function KadepCarouselSection({
                       : "z-10 scale-[0.84] sm:scale-[0.86] opacity-35 sm:opacity-45"
                   } w-[115px] sm:w-[170px] md:w-[205px] lg:w-[225px]`}
                 >
-                  <PersonCard name={item.name} role={item.role} size="standard" />
+                  <PersonCard
+                    name={item.name}
+                    role={item.role}
+                    photoUrl={item.photoUrl}
+                    socials={item.socials}
+                    size="standard"
+                  />
                 </div>
               );
             })}
@@ -713,7 +744,7 @@ function KadepCarouselSection({
 function StafAhliCarouselSection({
   items,
 }: {
-  items: typeof STAF_AHLI_LIST;
+  items: CarouselPersonItem[];
 }) {
   const N = items.length;
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -883,7 +914,13 @@ function StafAhliCarouselSection({
                       : "z-0 scale-[0.78] sm:scale-[0.8] opacity-20 sm:opacity-30"
                   } w-[100px] sm:w-[155px] md:w-[185px] lg:w-[205px]`}
                 >
-                  <PersonCard name={item.name} role={item.role} size="standard" />
+                  <PersonCard
+                    name={item.name}
+                    role={item.role}
+                    photoUrl={item.photoUrl}
+                    socials={item.socials}
+                    size="standard"
+                  />
                 </div>
               );
             })}
@@ -1019,8 +1056,109 @@ function DepartmentModal({
 /* ------------------------------------------------------------------ */
 /* Komponen Utama Sumber Daya                                         */
 /* ------------------------------------------------------------------ */
-export function SumberDayaView() {
+import type { PublicMemberItem } from "@/features/members/queries.public";
+import type { PublicDepartmentItem } from "@/features/departments/queries.public";
+import type { PublicWorkProgramItem } from "@/features/work-programs/queries.public";
+
+export interface SumberDayaViewProps {
+  members?: PublicMemberItem[];
+  departments?: PublicDepartmentItem[];
+  workPrograms?: PublicWorkProgramItem[];
+}
+
+function buildSocials(m?: PublicMemberItem | null): SocialLink[] | undefined {
+  if (!m) return undefined;
+  const links: SocialLink[] = [];
+  if (m.linkedinUrl) {
+    links.push({ platform: "linkedin", url: m.linkedinUrl });
+  }
+  if (m.instagramUsername) {
+    const igUrl = m.instagramUsername.startsWith("http")
+      ? m.instagramUsername.replace("instagram.com/com/", "instagram.com/")
+      : `https://instagram.com/${m.instagramUsername.replace(/^@/, "")}`;
+    links.push({ platform: "instagram", url: igUrl });
+  }
+  return links.length > 0 ? links : undefined;
+}
+
+export function SumberDayaView({
+  members = [],
+  departments = [],
+  workPrograms = [],
+}: SumberDayaViewProps = {}) {
   const [selectedDept, setSelectedDept] = useState<DepartmentInfo | null>(null);
+
+  const pembinaMember = members.find(
+    (m) => m.tier === "pembina" || m.position.toLowerCase().includes("pembina")
+  );
+  const ketumMember = members.find((m) =>
+    m.position.toLowerCase().includes("ketua umum")
+  );
+  const sekumMember = members.find((m) =>
+    m.position.toLowerCase().includes("sekretaris")
+  );
+  const bendumMember = members.find((m) =>
+    m.position.toLowerCase().includes("bendahara")
+  );
+
+  const dbKadepList: CarouselPersonItem[] = members
+    .filter(
+      (m) =>
+        m.tier === "kadep" ||
+        m.position.toLowerCase().includes("kepala departemen") ||
+        m.position.toLowerCase().includes("kadep")
+    )
+    .map((m) => ({
+      name: m.name,
+      role: m.position.toUpperCase().replace("KEPALA DEPARTEMEN", "KADEP"),
+      photoUrl: m.photoUrl,
+      socials: buildSocials(m),
+    }));
+
+  const activeKadepList = dbKadepList.length > 0 ? dbKadepList : KADEP_LIST;
+
+  const dbStafList: CarouselPersonItem[] = members
+    .filter(
+      (m) =>
+        m.tier === "staf" ||
+        m.position.toLowerCase().includes("staf")
+    )
+    .map((m) => ({
+      name: m.name,
+      role: m.position.toUpperCase(),
+      photoUrl: m.photoUrl,
+      socials: buildSocials(m),
+    }));
+
+  const activeStafList = dbStafList.length > 0 ? dbStafList : STAF_AHLI_LIST;
+
+  // Sinkronkan data departemen & program kerja dari database dengan fallback metadata default
+  const activeDepartmentsData: DepartmentInfo[] = DEPARTMENTS_DATA.map((defDept) => {
+    const dbDept = departments.find(
+      (d) =>
+        d.slug.toUpperCase() === defDept.code ||
+        d.name.toUpperCase().includes(defDept.code)
+    );
+    const deptPrograms = workPrograms
+      .filter(
+        (wp) =>
+          wp.department?.slug?.toUpperCase() === defDept.code ||
+          wp.department?.code?.toUpperCase() === defDept.code ||
+          wp.department?.name?.toUpperCase().includes(defDept.code)
+      )
+      .map((wp) => wp.name);
+
+    return {
+      ...defDept,
+      fullName: dbDept?.name
+        ? dbDept.name.startsWith("Departemen")
+          ? dbDept.name
+          : `Departemen ${dbDept.name}`
+        : defDept.fullName,
+      desc: dbDept?.description || dbDept?.shortDescription || defDept.desc,
+      programs: deptPrograms.length > 0 ? deptPrograms : defDept.programs,
+    };
+  });
 
   return (
     <div
@@ -1148,8 +1286,10 @@ export function SumberDayaView() {
 
           <div className="w-full max-w-[140px] sm:max-w-[190px] md:max-w-[220px] mx-auto">
             <PersonCard
-              name="Nama Pembina"
+              name={pembinaMember?.name || "Nama Pembina"}
               role="PEMBINA"
+              photoUrl={pembinaMember?.photoUrl}
+              socials={buildSocials(pembinaMember)}
               size="standard"
             />
           </div>
@@ -1174,8 +1314,10 @@ export function SumberDayaView() {
                 BENDAHARA
               </h3>
               <PersonCard
-                name="Nama Bendahara"
-                role="BENDAHARA"
+                name={bendumMember?.name || "Nama Bendahara"}
+                role="BENDAHARA UMUM"
+                photoUrl={bendumMember?.photoUrl}
+                socials={buildSocials(bendumMember)}
                 size="standard"
               />
             </div>
@@ -1189,8 +1331,10 @@ export function SumberDayaView() {
                 KETUA UMUM
               </h3>
               <PersonCard
-                name="Nama Ketua Umum"
+                name={ketumMember?.name || "Nama Ketua Umum"}
                 role="KETUA UMUM"
+                photoUrl={ketumMember?.photoUrl}
+                socials={buildSocials(ketumMember)}
                 size="standard"
               />
             </div>
@@ -1204,8 +1348,10 @@ export function SumberDayaView() {
                 SEKRETARIS
               </h3>
               <PersonCard
-                name="Nama Sekretaris"
-                role="SEKRETARIS"
+                name={sekumMember?.name || "Nama Sekretaris"}
+                role="SEKRETARIS UMUM"
+                photoUrl={sekumMember?.photoUrl}
+                socials={buildSocials(sekumMember)}
                 size="standard"
               />
             </div>
@@ -1270,7 +1416,7 @@ export function SumberDayaView() {
         <div className="relative my-4">
           <Sparkle className="top-4 right-[12%]" size={18} delay={1.5} float />
 
-          <KadepCarouselSection items={KADEP_LIST} />
+          <KadepCarouselSection items={activeKadepList} />
 
           {/* Garis Vertikal Turun ke Staf Ahli */}
           <div className="w-0.5 h-8 bg-gradient-to-b from-[#FFB22C] to-[#FFB22C]/80 shadow-[0_0_8px_rgba(255,178,44,0.6)] mx-auto my-2" />
@@ -1280,7 +1426,7 @@ export function SumberDayaView() {
         <div className="relative my-4">
           <Sparkle className="top-4 left-[10%]" size={18} delay={0.9} float />
 
-          <StafAhliCarouselSection items={STAF_AHLI_LIST} />
+          <StafAhliCarouselSection items={activeStafList} />
 
           {/* Garis Vertikal Turun ke Section Departemen */}
           <div className="w-0.5 h-10 bg-gradient-to-b from-[#FFB22C] to-[#FFB22C]/80 shadow-[0_0_8px_rgba(255,178,44,0.6)] mx-auto my-3" />
@@ -1292,7 +1438,7 @@ export function SumberDayaView() {
         {/* ======================================================== */}
         {/* 3. SECTION DEPARTEMEN (3 CARD PER BARIS - MAKSIMAL RUANG)*/}
         {/* ======================================================== */}
-        <section className="relative mt-8 mb-2">
+        <section id="proker" className="relative mt-8 mb-2 scroll-mt-24">
           <Sparkle className="top-[-20px] left-[15%]" size={24} delay={0.4} float />
           <Sparkle className="top-[-10px] right-[15%]" size={20} delay={1.7} />
 
@@ -1305,7 +1451,7 @@ export function SumberDayaView() {
 
           {/* Grid 6 Kartu Departemen (3 Satu Baris di Layar Besar, Ruang Dimaksimalkan) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 max-w-[1380px] mx-auto">
-            {DEPARTMENTS_DATA.map((dept) => (
+            {activeDepartmentsData.map((dept) => (
               <div
                 key={dept.code}
                 className="relative rounded-3xl border border-[#FFB22C]/30 bg-[#202026] overflow-hidden p-6 sm:p-7 flex flex-col justify-between shadow-xl hover:border-[#FFB22C] hover:shadow-[0_0_30px_rgba(255,178,44,0.3)] hover:-translate-y-1.5 transition-all duration-300 group"

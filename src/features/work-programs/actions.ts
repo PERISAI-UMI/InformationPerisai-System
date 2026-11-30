@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/permissions";
 import { slugify, generateUniqueSlug } from "@/lib/slug";
 import { writeAuditLog } from "@/lib/audit";
 import { workProgramSchema, type WorkProgramInput } from "./schema";
+import { invalidateWorkProgramsCache } from "./queries.public";
 import type { ActionResponse, AuthUser } from "@/types";
 import { revalidatePath } from "next/cache";
 
@@ -78,8 +79,11 @@ export async function createWorkProgramAction(data: WorkProgramInput): Promise<A
       action: "CREATE_WORK_PROGRAM",
       resource: "work_programs",
       resourceId: String(proker.idProker),
+      details: { name: proker.namaProker },
     });
 
+    invalidateWorkProgramsCache();
+    revalidatePath("/");
     revalidatePath("/tentang/sumber-daya");
     revalidatePath("/admin/work-programs");
     return { success: true, data: { id: String(proker.idProker), slug: proker.slug } };
@@ -165,8 +169,11 @@ export async function updateWorkProgramAction(id: string, data: WorkProgramInput
       action: "UPDATE_WORK_PROGRAM",
       resource: "work_programs",
       resourceId: id,
+      details: { name: updated.namaProker, status: updated.status },
     });
 
+    invalidateWorkProgramsCache();
+    revalidatePath("/");
     revalidatePath("/tentang/sumber-daya");
     revalidatePath("/admin/work-programs");
     return { success: true, data: { id: String(updated.idProker), slug: updated.slug } };
@@ -208,8 +215,11 @@ export async function deleteWorkProgramAction(id: string): Promise<ActionRespons
       action: "DELETE_WORK_PROGRAM",
       resource: "work_programs",
       resourceId: id,
+      details: { name: existing.namaProker },
     });
 
+    invalidateWorkProgramsCache();
+    revalidatePath("/");
     revalidatePath("/tentang/sumber-daya");
     revalidatePath("/admin/work-programs");
     return { success: true };

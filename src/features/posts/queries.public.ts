@@ -34,7 +34,10 @@ export interface PublishedPostsResult {
 }
 
 const postsCache = new Map<string, { data: PublishedPostsResult; expiry: number }>();
-const POSTS_TTL_MS = 3 * 60 * 1000; // 3 menit cache
+
+export function invalidatePostsCache(): void {
+  postsCache.clear();
+}
 
 export const getPublishedPosts = cache(async function getPublishedPosts({
   page = 1,
@@ -43,19 +46,10 @@ export const getPublishedPosts = cache(async function getPublishedPosts({
   search,
   isFeatured,
 }: GetPublishedPostsParams = {}): Promise<PublishedPostsResult> {
-  const cacheKey = `${page}:${pageSize}:${category || ""}:${search || ""}:${isFeatured}`;
-  const now = Math.floor(Date.now() / 1000);
-  const cached = postsCache.get(cacheKey);
-
-  if (cached && cached.expiry > Date.now()) {
-    return cached.data;
-  }
-
   const skip = (page - 1) * pageSize;
 
   const where: Record<string, unknown> = {
-    status: "published",
-    tanggalPublish: { lte: now },
+    status: { in: ["published", "PUBLISHED"] },
   };
 
   if (category && category !== "Semua") {
@@ -106,8 +100,7 @@ export const getPublishedPosts = cache(async function getPublishedPosts({
       prisma.tBerita.count({ where }),
       prisma.tBerita.findMany({
         where: {
-          status: "published",
-          tanggalPublish: { lte: now },
+          status: { in: ["published", "PUBLISHED"] },
         },
         select: { kategori: true },
       }),
@@ -146,11 +139,9 @@ export const getPublishedPosts = cache(async function getPublishedPosts({
       categories: Object.entries(categoryCounts).map(([name, count]) => ({ name, count })),
     };
 
-    postsCache.set(cacheKey, { data: result, expiry: Date.now() + POSTS_TTL_MS });
     return result;
   } catch (err) {
     console.warn("Notice: failed to load T_Berita:", err);
-    if (cached) return cached.data;
     return {
       items: [],
       total: 0,
@@ -167,7 +158,7 @@ export const getPublishedPostBySlug = cache(async function getPublishedPostBySlu
     const p = await prisma.tBerita.findFirst({
       where: {
         slug,
-        status: "published",
+        status: { in: ["published", "PUBLISHED"] },
       },
       include: {
         departemen: true,
@@ -179,7 +170,7 @@ export const getPublishedPostBySlug = cache(async function getPublishedPostBySlu
     // Dapatkan berita terkait dengan select hemat kolom
     const rawRelated = await prisma.tBerita.findMany({
       where: {
-        status: "published",
+        status: { in: ["published", "PUBLISHED"] },
         slug: { not: slug },
         ...(p.kategori ? { kategori: p.kategori } : {}),
       },

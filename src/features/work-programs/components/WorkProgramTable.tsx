@@ -34,13 +34,21 @@ export function WorkProgramTable({
   const showActionColumn = canUpdate || canDelete;
 
   const getBadge = (status: string) => {
-    switch (status) {
+    switch (status.toUpperCase()) {
       case "COMPLETED":
+      case "SELESAI":
+      case "TERLAKSANA":
         return <Badge variant="success">Selesai</Badge>;
       case "ONGOING":
+      case "BERJALAN":
+      case "PUBLISHED":
         return <Badge variant="primary">Berjalan</Badge>;
       case "PLANNED":
+      case "RENCANA":
         return <Badge variant="warning">Rencana</Badge>;
+      case "CANCELLED":
+      case "DIBATALKAN":
+        return <Badge variant="danger">Dibatalkan</Badge>;
       default:
         return <Badge variant="neutral">{status}</Badge>;
     }

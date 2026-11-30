@@ -8,7 +8,8 @@ export const metadata: Metadata = {
     "Direktori informasi perlombaan karya tulis ilmiah, PKM Kemendikbudristek, PIMNAS, hibah inovasi, konferensi internasional, dan beasiswa mahasiswa berprestasi.",
 };
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function PeluangPage({
   searchParams,

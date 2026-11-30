@@ -18,13 +18,12 @@ export interface PublicDepartmentItem {
 }
 
 let cachedDepartments: { data: PublicDepartmentItem[]; expiry: number } | null = null;
-const DEPT_TTL_MS = 5 * 60 * 1000; // 5 menit
+
+export function invalidateDepartmentsCache(): void {
+  cachedDepartments = null;
+}
 
 export const getPublicDepartments = cache(async function getPublicDepartments(): Promise<PublicDepartmentItem[]> {
-  const now = Date.now();
-  if (cachedDepartments && cachedDepartments.expiry > now) {
-    return cachedDepartments.data;
-  }
 
   try {
     const depts = await prisma.mDepartemen.findMany({
@@ -67,7 +66,7 @@ export const getPublicDepartments = cache(async function getPublicDepartments():
       },
     }));
 
-    cachedDepartments = { data: result, expiry: now + DEPT_TTL_MS };
+    cachedDepartments = { data: result, expiry: 0 };
     return result;
   } catch (err) {
     console.warn("Notice: failed to load departments:", err);

@@ -16,11 +16,12 @@ import { NewsMarqueeSection, MarqueeItem } from "./_components/NewsMarqueeSectio
 import { OpportunitiesMarqueeSection, OpportunityMarqueeItem } from "./_components/OpportunitiesMarqueeSection";
 import { PerisaiStoreSection } from "./_components/PerisaiStoreSection";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function HomePage() {
   const [postsData, workPrograms, statistics, activeMembers, opportunitiesData, publicSettings] = await Promise.all([
-    getPublishedPosts({ pageSize: 6 }),
+    getPublishedPosts({ pageSize: 12 }),
     getPublicWorkPrograms(),
     getPublicStatistics(),
     getPublicActiveMembers(),
@@ -33,8 +34,14 @@ export default async function HomePage() {
   const videoProfileWatchUrl = toYouTubeWatchUrl(videoProfileUrl);
 
   const alumniStat =
-    statistics.find((s) => s.label.toLowerCase().includes("alumni"))?.value || "300+";
-  const pengurusCount = activeMembers.length > 0 ? activeMembers.length : "40";
+    publicSettings.stat_alumni_count ||
+    statistics.find((s) => s.label.toLowerCase().includes("alumni"))?.value ||
+    "300+";
+  const pengurusCount =
+    publicSettings.stat_pengurus_count ||
+    (activeMembers.length > 0 ? activeMembers.length : "42");
+  const alumniEra = publicSettings.stat_alumni_era_label || "2014 – Sekarang";
+  const activePeriodLabel = publicSettings.stat_active_period_label || "Periode 2026/2027";
 
   const featuredProker = workPrograms[0] || {
     id: "proker-fgd",
@@ -87,24 +94,17 @@ export default async function HomePage() {
     },
   ];
 
-  const newsBaseList: MarqueeItem[] = [
-    ...postsData.items.map((p) => ({
-      href: `/activity/${p.slug}`,
-      title: p.title,
-      caption: p.excerpt || (p.publishedAt ? formatDateIndonesian(p.publishedAt) : "Berita Terbaru"),
-      tag: p.category || "Berita",
-      date: p.publishedAt ? formatDateIndonesian(p.publishedAt) : "Terbaru",
-    })),
-    ...defaultNews,
-  ];
+  const dbNewsItems: MarqueeItem[] = postsData.items.map((p) => ({
+    href: `/activity/${p.slug}`,
+    title: p.title,
+    caption: p.excerpt || (p.publishedAt ? formatDateIndonesian(p.publishedAt) : "Berita Terbaru"),
+    tag: p.category || "Berita",
+    date: p.publishedAt ? formatDateIndonesian(p.publishedAt) : "Terbaru",
+  }));
 
-  // Replikasi 4x untuk infinite marquee mulus tanpa jeda
-  const newsMarqueeItems = [
-    ...newsBaseList,
-    ...newsBaseList,
-    ...newsBaseList,
-    ...newsBaseList,
-  ];
+  const newsBaseList: MarqueeItem[] = dbNewsItems.length > 0 ? dbNewsItems : defaultNews;
+  const newsRepeatCount = Math.max(4, Math.ceil(16 / Math.max(1, newsBaseList.length)));
+  const newsMarqueeItems = Array.from({ length: newsRepeatCount }, () => newsBaseList).flat();
 
   const defaultOpportunities: OpportunityMarqueeItem[] = [
     {
@@ -149,24 +149,19 @@ export default async function HomePage() {
     },
   ];
 
-  const opportunityBaseList: OpportunityMarqueeItem[] = [
-    ...opportunitiesData.items.map((op) => ({
-      href: `/competition/${op.slug}`,
-      title: op.title,
-      caption: op.description?.replace(/<[^>]*>/g, "") || op.organizer || "Kompetisi Mahasiswa",
-      tag: op.category || "LOMBA",
-      date: op.deadlineAt ? `Tenggat: ${formatDateIndonesian(op.deadlineAt)}` : "Terbuka",
-      organizer: op.organizer || "PERISAI UMI",
-    })),
-    ...defaultOpportunities,
-  ];
+  const dbOpportunityItems: OpportunityMarqueeItem[] = opportunitiesData.items.map((op) => ({
+    href: `/competition/${op.slug}`,
+    title: op.title,
+    caption: op.description?.replace(/<[^>]*>/g, "") || op.organizer || "Kompetisi Mahasiswa",
+    tag: op.category || "LOMBA",
+    date: op.deadlineAt ? `Tenggat: ${formatDateIndonesian(op.deadlineAt)}` : "Terbuka",
+    organizer: op.organizer || "PERISAI UMI",
+  }));
 
-  const opportunityMarqueeItems = [
-    ...opportunityBaseList,
-    ...opportunityBaseList,
-    ...opportunityBaseList,
-    ...opportunityBaseList,
-  ];
+  const opportunityBaseList: OpportunityMarqueeItem[] =
+    dbOpportunityItems.length > 0 ? dbOpportunityItems : defaultOpportunities;
+  const oppRepeatCount = Math.max(4, Math.ceil(16 / Math.max(1, opportunityBaseList.length)));
+  const opportunityMarqueeItems = Array.from({ length: oppRepeatCount }, () => opportunityBaseList).flat();
 
   return (
     <div
@@ -270,6 +265,7 @@ export default async function HomePage() {
 
       {/* 3. PROGRAM KERJA UNGGULAN */}
       <FocusProgramSection
+        programs={workPrograms}
         featuredProker={featuredProker}
         prokerDescription={prokerDescription}
       />
@@ -281,6 +277,8 @@ export default async function HomePage() {
       <StatisticsSection
         alumniStat={alumniStat}
         pengurusCount={pengurusCount}
+        alumniEra={alumniEra}
+        activePeriodLabel={activePeriodLabel}
       />
 
       {/* Garis: Statistik -> News */}

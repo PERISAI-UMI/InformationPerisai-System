@@ -11,13 +11,12 @@ export interface PublicStatisticItem {
 }
 
 let cachedStatistics: { data: PublicStatisticItem[]; expiry: number } | null = null;
-const STATS_TTL_MS = 10 * 60 * 1000; // 10 minutes cache
+
+export function invalidateStatisticsCache(): void {
+  cachedStatistics = null;
+}
 
 export const getPublicStatistics = cache(async function getPublicStatistics(): Promise<PublicStatisticItem[]> {
-  const now = Date.now();
-  if (cachedStatistics && cachedStatistics.expiry > now) {
-    return cachedStatistics.data;
-  }
 
   try {
     const [totalPengurus, totalDept, totalPrestasi, totalProker] = await Promise.all([
@@ -69,7 +68,7 @@ export const getPublicStatistics = cache(async function getPublicStatistics(): P
       },
     ];
 
-    cachedStatistics = { data: result, expiry: now + STATS_TTL_MS };
+    cachedStatistics = { data: result, expiry: 0 };
     return result;
   } catch (error) {
     console.error("Gagal menghitung statistik real:", error);

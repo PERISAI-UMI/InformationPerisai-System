@@ -8,6 +8,8 @@ export interface PublicWorkProgramItem {
   slug: string;
   summary: string | null;
   description: string;
+  objectives: string | null;
+  targetDate: string | null;
   status: string;
   coverImageUrl: string | null;
   documentationUrl: string | null;
@@ -23,22 +25,22 @@ export interface PublicWorkProgramItem {
 }
 
 let cachedWorkPrograms: { data: PublicWorkProgramItem[]; expiry: number; key: string } | null = null;
-const PROKER_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+export function invalidateWorkProgramsCache(): void {
+  cachedWorkPrograms = null;
+}
 
 export const getPublicWorkPrograms = cache(async function getPublicWorkPrograms({
   departmentSlug,
 }: { departmentSlug?: string } = {}): Promise<PublicWorkProgramItem[]> {
-  const cacheKey = departmentSlug || "__all__";
-  const now = Date.now();
-  if (cachedWorkPrograms && cachedWorkPrograms.key === cacheKey && cachedWorkPrograms.expiry > now) {
-    return cachedWorkPrograms.data;
-  }
-
+  // Tampilkan semua program kerja aktif (planned, ongoing, completed, published, rencana, berjalan, selesai) kecuali yang dibatalkan/cancelled
   const whereClause: {
-    status: string;
+    status: { notIn: string[] };
     departemen?: { slug: string };
   } = {
-    status: "published",
+    status: {
+      notIn: ["cancelled", "CANCELLED", "dibatalkan", "draft", "DRAFT"],
+    },
   };
 
   if (departmentSlug) {
@@ -53,6 +55,8 @@ export const getPublicWorkPrograms = cache(async function getPublicWorkPrograms(
         namaProker: true,
         slug: true,
         deskripsi: true,
+        indikatorKeberhasilan: true,
+        targetPelaksanaan: true,
         status: true,
         fotoCover: true,
         fotoDokumentasi: true,
@@ -64,8 +68,13 @@ export const getPublicWorkPrograms = cache(async function getPublicWorkPrograms(
             singkatan: true,
           },
         },
+        periode: {
+          select: {
+            namaPeriode: true,
+          },
+        },
       },
-      orderBy: { urutan: "asc" },
+      orderBy: [{ urutan: "asc" }, { idProker: "desc" }],
     });
 
     const result = programs.map((p) => ({
@@ -73,8 +82,10 @@ export const getPublicWorkPrograms = cache(async function getPublicWorkPrograms(
       name: p.namaProker,
       title: p.namaProker,
       slug: p.slug,
-      summary: p.deskripsi,
+      summary: p.indikatorKeberhasilan || p.deskripsi,
       description: p.deskripsi || "",
+      objectives: p.indikatorKeberhasilan || null,
+      targetDate: p.targetPelaksanaan || null,
       status: p.status,
       coverImageUrl: p.fotoCover || null,
       documentationUrl: p.fotoDokumentasi || null,
@@ -92,15 +103,14 @@ export const getPublicWorkPrograms = cache(async function getPublicWorkPrograms(
             code: null,
           },
       period: {
-        name: "Periode Berjalan",
+        name: p.periode?.namaPeriode || "Periode Berjalan",
       },
     }));
 
-    cachedWorkPrograms = { data: result, expiry: now + PROKER_TTL_MS, key: cacheKey };
     return result;
   } catch (err) {
     console.warn("Notice: failed to load T_Proker:", err);
-    if (cachedWorkPrograms && cachedWorkPrograms.key === cacheKey) {
+    if (cachedWorkPrograms) {
       return cachedWorkPrograms.data;
     }
     return [];
@@ -110,12 +120,19 @@ export const getPublicWorkPrograms = cache(async function getPublicWorkPrograms(
 export const getPublicWorkProgramBySlug = cache(async function getPublicWorkProgramBySlug(slug: string) {
   try {
     const p = await prisma.tProker.findFirst({
-      where: { slug, status: "published" },
+      where: {
+        slug,
+        status: {
+          notIn: ["cancelled", "CANCELLED", "dibatalkan"],
+        },
+      },
       select: {
         idProker: true,
         namaProker: true,
         slug: true,
         deskripsi: true,
+        indikatorKeberhasilan: true,
+        targetPelaksanaan: true,
         status: true,
         fotoCover: true,
         fotoDokumentasi: true,
@@ -125,6 +142,11 @@ export const getPublicWorkProgramBySlug = cache(async function getPublicWorkProg
             namaDepartemen: true,
             slug: true,
             singkatan: true,
+          },
+        },
+        periode: {
+          select: {
+            namaPeriode: true,
           },
         },
       },
@@ -137,8 +159,10 @@ export const getPublicWorkProgramBySlug = cache(async function getPublicWorkProg
       name: p.namaProker,
       title: p.namaProker,
       slug: p.slug,
-      summary: p.deskripsi,
+      summary: p.indikatorKeberhasilan || p.deskripsi,
       description: p.deskripsi || "",
+      objectives: p.indikatorKeberhasilan || null,
+      targetDate: p.targetPelaksanaan || null,
       status: p.status,
       coverImageUrl: p.fotoCover || null,
       department: p.departemen
@@ -155,7 +179,7 @@ export const getPublicWorkProgramBySlug = cache(async function getPublicWorkProg
             code: null,
           },
       period: {
-        name: "Periode Berjalan",
+        name: p.periode?.namaPeriode || "Periode Berjalan",
       },
       images: p.fotoDokumentasi
         ? [{ mediaId: "dok-proker-1", url: p.fotoDokumentasi, caption: p.namaProker }]

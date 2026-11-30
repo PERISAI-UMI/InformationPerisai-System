@@ -14,13 +14,12 @@ export interface PublicMemberItem {
 }
 
 let cachedMembers: { data: PublicMemberItem[]; expiry: number } | null = null;
-const MEMBERS_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+export function invalidateMembersCache(): void {
+  cachedMembers = null;
+}
 
 export const getPublicActiveMembers = cache(async function getPublicActiveMembers(): Promise<PublicMemberItem[]> {
-  const now = Date.now();
-  if (cachedMembers && cachedMembers.expiry > now) {
-    return cachedMembers.data;
-  }
 
   try {
     // Eksekusi query Pembina dan Fungsionaris secara paralel untuk memangkas latensi SSR
@@ -117,11 +116,11 @@ export const getPublicActiveMembers = cache(async function getPublicActiveMember
       });
 
       const result = [...pembinaMembers, ...pengurusMembers];
-      cachedMembers = { data: result, expiry: now + MEMBERS_TTL_MS };
+      cachedMembers = { data: result, expiry: 0 };
       return result;
     }
 
-    cachedMembers = { data: pembinaMembers, expiry: now + MEMBERS_TTL_MS };
+    cachedMembers = { data: pembinaMembers, expiry: 0 };
     return pembinaMembers;
   } catch (err) {
     console.error("Gagal memuat anggota publik:", err);

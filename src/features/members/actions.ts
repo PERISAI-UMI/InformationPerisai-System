@@ -5,6 +5,8 @@ import { getSession } from "@/lib/auth";
 import { hasPermission } from "@/lib/permissions";
 import { writeAuditLog } from "@/lib/audit";
 import { memberSchema, type MemberInput } from "./schema";
+import { invalidateMembersCache } from "./queries.public";
+import { invalidateStatisticsCache } from "@/features/statistics/queries.public";
 import type { ActionResponse } from "@/types";
 import { revalidatePath } from "next/cache";
 
@@ -75,9 +77,15 @@ export async function createMemberAction(data: MemberInput): Promise<ActionRespo
       action: "CREATE_MEMBER",
       resource: "members",
       resourceId: String(kepengurusan.idKepengurusan),
+      details: { name: anggota.namaLengkap, role: parsed.data.roleOrTitle },
     });
 
+    invalidateMembersCache();
+    invalidateStatisticsCache();
+    revalidatePath("/");
     revalidatePath("/tentang");
+    revalidatePath("/tentang/sumber-daya");
+    revalidatePath("/tentang/struktur");
     revalidatePath("/admin/members");
     return { success: true, data: { id: String(kepengurusan.idKepengurusan), ...kepengurusan } };
   } catch (err: unknown) {
@@ -108,10 +116,24 @@ export async function updateMemberAction(id: string, data: MemberInput): Promise
     const deptId = parsed.data.departmentId ? parseInt(parsed.data.departmentId, 10) : null;
     const periodId = parseInt(parsed.data.periodId, 10) || existing.idPeriode;
 
+    let jabatan = await prisma.mJabatan.findFirst({
+      where: { namaJabatan: parsed.data.roleOrTitle },
+    });
+    if (!jabatan) {
+      jabatan = await prisma.mJabatan.create({
+        data: {
+          namaJabatan: parsed.data.roleOrTitle,
+          idDepartemen: deptId,
+          levelHirarki: 4,
+        },
+      });
+    }
+
     await prisma.mAnggota.update({
       where: { idPerisai: existing.idPerisai },
       data: {
         namaLengkap: parsed.data.name,
+        ...(parsed.data.nim ? { nim: parsed.data.nim } : {}),
         fotoUrl: parsed.data.avatarUrl || null,
         status: parsed.data.isActive ? "aktif" : "cuti",
       },
@@ -120,6 +142,7 @@ export async function updateMemberAction(id: string, data: MemberInput): Promise
     const updated = await prisma.tKepengurusan.update({
       where: { idKepengurusan: numId },
       data: {
+        idJabatan: jabatan.idJabatan,
         idDepartemen: deptId,
         idPeriode: periodId,
         status: parsed.data.isActive ? "aktif" : "cuti",
@@ -132,9 +155,15 @@ export async function updateMemberAction(id: string, data: MemberInput): Promise
       action: "UPDATE_MEMBER",
       resource: "members",
       resourceId: id,
+      details: { name: parsed.data.name, role: parsed.data.roleOrTitle },
     });
 
+    invalidateMembersCache();
+    invalidateStatisticsCache();
+    revalidatePath("/");
     revalidatePath("/tentang");
+    revalidatePath("/tentang/sumber-daya");
+    revalidatePath("/tentang/struktur");
     revalidatePath("/admin/members");
     return { success: true, data: { id: String(updated.idKepengurusan), ...updated } };
   } catch (err: unknown) {
@@ -152,15 +181,25 @@ export async function deleteMemberAction(id: string): Promise<ActionResponse> {
   if (isNaN(numId)) return { success: false, message: "ID pengurus tidak valid." };
 
   try {
+    const existing = await prisma.tKepengurusan.findUnique({
+      where: { idKepengurusan: numId },
+      include: { anggota: true },
+    });
     await prisma.tKepengurusan.delete({ where: { idKepengurusan: numId } });
     await writeAuditLog({
       userId: session.user.id,
       action: "DELETE_MEMBER",
       resource: "members",
       resourceId: id,
+      details: existing?.anggota ? { name: existing.anggota.namaLengkap } : undefined,
     });
 
+    invalidateMembersCache();
+    invalidateStatisticsCache();
+    revalidatePath("/");
     revalidatePath("/tentang");
+    revalidatePath("/tentang/sumber-daya");
+    revalidatePath("/tentang/struktur");
     revalidatePath("/admin/members");
     return { success: true };
   } catch (err: unknown) {

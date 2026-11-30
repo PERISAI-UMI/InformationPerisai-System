@@ -22,7 +22,7 @@ interface SettingMeta {
   label: string;
   description: string;
   placeholder?: string;
-  category: "video" | "identitas" | "kontak" | "lainnya";
+  category: "video" | "statistik" | "identitas" | "kontak" | "lainnya";
 }
 
 const SETTING_METADATA: Record<string, SettingMeta> = {
@@ -32,6 +32,34 @@ const SETTING_METADATA: Record<string, SettingMeta> = {
       "Tautan video profil resmi YouTube tahunan (mendukung format link pendek https://youtu.be/..., https://www.youtube.com/watch?v=..., embed, maupun kode iframe). Video ini langsung terhubung ke pemutar di beranda utama website.",
     placeholder: "Contoh: https://youtu.be/JWg_p9PfnTg atau https://www.youtube.com/watch?v=...",
     category: "video",
+  },
+  stat_alumni_count: {
+    label: "Jumlah Alumni & Inovator (Beranda)",
+    description:
+      "Angka capaian jumlah alumni & demisioner yang ditampilkan pada bagian 'Ekosistem Inovator & Riset' di beranda utama.",
+    placeholder: "Contoh: 300+",
+    category: "statistik",
+  },
+  stat_pengurus_count: {
+    label: "Jumlah Pengurus Aktif / Fungsionaris Kabinet (Beranda)",
+    description:
+      "Angka jumlah pengurus aktif periode berjalan di beranda. Kosongkan atau isi angka (misal: 42) untuk menyesuaikan tampilan di kartu Fungsionaris Kabinet.",
+    placeholder: "Contoh: 42",
+    category: "statistik",
+  },
+  stat_active_period_label: {
+    label: "Label Periode Kepengurusan Aktif (Kartu Statistik Beranda)",
+    description:
+      "Label tahun periode yang ditampilkan di pojok kanan atas kartu Pengurus Aktif di beranda.",
+    placeholder: "Contoh: Periode 2026/2027",
+    category: "statistik",
+  },
+  stat_alumni_era_label: {
+    label: "Label Rentang Tahun Alumni (Kartu Statistik Beranda)",
+    description:
+      "Label rentang tahun pendirian hingga sekarang pada kartu Alumni & Demisioner di beranda.",
+    placeholder: "Contoh: 2014 – Sekarang",
+    category: "statistik",
   },
   site_name: {
     label: "Nama Situs / Organisasi",
@@ -85,16 +113,42 @@ const SETTING_METADATA: Record<string, SettingMeta> = {
 export function SettingsForm({
   initialSettings,
   canUpdate = true,
-}: SettingsFormProps) {
-  // Pastikan video_profile_url selalu ada di daftar pengaturan
+  defaultPengurusCount = 42,
+}: SettingsFormProps & { defaultPengurusCount?: number }) {
+  // Pastikan video_profile_url dan statistik beranda selalu ada di daftar pengaturan
   const normalizedInitial = [...initialSettings];
-  if (!normalizedInitial.some((s) => s.key === "video_profile_url")) {
-    normalizedInitial.unshift({
+  const requiredDefaults: Array<{ key: string; value: string }> = [
+    {
       key: "video_profile_url",
       value: "https://www.youtube.com/embed/JWg_p9PfnTg?si=87vTr-0un14kRxu6",
-      isPublic: true,
-      description: null,
-    });
+    },
+    {
+      key: "stat_alumni_count",
+      value: "300+",
+    },
+    {
+      key: "stat_pengurus_count",
+      value: String(defaultPengurusCount || 42),
+    },
+    {
+      key: "stat_active_period_label",
+      value: "Periode 2026/2027",
+    },
+    {
+      key: "stat_alumni_era_label",
+      value: "2014 – Sekarang",
+    },
+  ];
+
+  for (const def of requiredDefaults) {
+    if (!normalizedInitial.some((s) => s.key === def.key)) {
+      normalizedInitial.push({
+        key: def.key,
+        value: def.value,
+        isPublic: true,
+        description: null,
+      });
+    }
   }
 
   const [settings, setSettings] = useState(normalizedInitial);
@@ -137,7 +191,10 @@ export function SettingsForm({
   const detectedVideoId = extractYouTubeId(videoSetting?.value);
 
   // Filter per kategori
-  const videoSettings = settings.filter((s) => s.key === "video_profile_url");
+  const statistikSettings = settings.filter((s) => {
+    const meta = SETTING_METADATA[s.key];
+    return meta?.category === "statistik";
+  });
   const identitasSettings = settings.filter((s) => {
     const meta = SETTING_METADATA[s.key];
     return meta?.category === "identitas";
@@ -326,6 +383,26 @@ export function SettingsForm({
                 )}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 1.5. SEKSI STATISTIK BERANDA (EKOSISTEM INOVATOR & RISET) */}
+      {statistikSettings.length > 0 && (
+        <div id="statistik" className="space-y-4 scroll-mt-24">
+          <div className="border-b border-white/10 pb-2">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">📊</span>
+              <h2 className="text-base font-bold text-white tracking-wide">
+                Statistik Beranda (Ekosistem Inovator & Riset)
+              </h2>
+            </div>
+            <p className="text-xs text-zinc-400 mt-1">
+              Sesuaikan angka capaian Alumni &amp; Demisioner serta jumlah Pengurus Aktif yang tampil pada kartu statistik di halaman utama (Beranda).
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {statistikSettings.map((item) => renderSettingItem(item))}
           </div>
         </div>
       )}
