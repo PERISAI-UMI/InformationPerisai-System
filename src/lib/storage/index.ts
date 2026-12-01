@@ -54,7 +54,7 @@ export function getStorageDriver(): StorageDriver {
   const requestedDriver = (process.env.STORAGE_DRIVER || "").toLowerCase();
   const useLocal =
     !isEdgeRuntime() &&
-    (requestedDriver === "local" || !hasCloudStorageCredentials());
+    (requestedDriver === "local" || (!requestedDriver && !hasCloudStorageCredentials()));
   const driver = useLocal ? "local" : requestedDriver || "r2";
 
   if (!globalForStorage.storageDrivers) {
