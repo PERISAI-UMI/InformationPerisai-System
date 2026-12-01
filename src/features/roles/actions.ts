@@ -1,7 +1,7 @@
 "use server";
 
 import prisma from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { getSession, clearSessionMemoryCache } from "@/lib/auth";
 import { hasPermission } from "@/lib/permissions";
 import { writeAuditLog } from "@/lib/audit";
 import { roleSchema, type RoleInput } from "./schema";
@@ -210,6 +210,7 @@ export async function updateRoleAction(
       },
     });
 
+    clearSessionMemoryCache();
     revalidatePath("/admin/roles");
     revalidatePath("/admin/users");
     return { success: true, data: { id: updatedRole.idRole, name: updatedRole.namaRole } };

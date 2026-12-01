@@ -1,4 +1,4 @@
-import prisma from "./db";
+import prisma, { queryRead } from "./db";
 import { getSession } from "./auth";
 
 export interface AuditLogPayload {
@@ -23,22 +23,30 @@ export async function writeAuditLog(payload: AuditLogPayload): Promise<void> {
     let actorMeta: { prn: string; name: string; role: string } | null = null;
 
     if (prn) {
-      const akun = await prisma.mAkun
-        .findUnique({
-          where: { idPerisai: prn },
-          include: {
-            anggota: { select: { namaLengkap: true } },
-            role: { select: { namaRole: true, label: true } },
-          },
-        })
-        .catch(() => null);
+      // 1 single JOIN query (menggantikan 3 query nested Prisma sekuensial)
+      const rows = await queryRead<{
+        id_akun: number;
+        id_perisai: string;
+        nama_lengkap: string | null;
+        role_label: string | null;
+        nama_role: string | null;
+      }>(
+        `SELECT ak.id_akun, ak.id_perisai, a.nama_lengkap, r.label AS role_label, r.nama_role
+         FROM M_Akun ak
+         LEFT JOIN M_Anggota a ON a.id_perisai = ak.id_perisai
+         LEFT JOIN M_Role r ON r.id_role = ak.id_role
+         WHERE ak.id_perisai = ?
+         LIMIT 1`,
+        [prn]
+      ).catch(() => []);
 
+      const akun = rows[0];
       if (akun) {
-        idAkun = akun.idAkun;
+        idAkun = Number(akun.id_akun);
         actorMeta = {
-          prn: akun.idPerisai,
-          name: akun.anggota?.namaLengkap || akun.idPerisai,
-          role: akun.role?.label || akun.role?.namaRole || "Pengurus",
+          prn: akun.id_perisai,
+          name: akun.nama_lengkap || akun.id_perisai,
+          role: akun.role_label || akun.nama_role || "Pengurus",
         };
       }
     }

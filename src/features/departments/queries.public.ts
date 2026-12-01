@@ -1,5 +1,5 @@
 import { cache } from "react";
-import prisma from "@/lib/db";
+import { batchRead } from "@/lib/db";
 
 export interface PublicDepartmentItem {
   id: string;
@@ -27,56 +27,65 @@ export function invalidateDepartmentsCache(): void {
 }
 
 export const getPublicDepartments = cache(async function getPublicDepartments(): Promise<PublicDepartmentItem[]> {
-
   try {
-    const depts = await prisma.mDepartemen.findMany({
-      where: { isActive: 1 },
-      orderBy: { urutan: "asc" },
-      select: {
-        idDepartemen: true,
-        namaDepartemen: true,
-        singkatan: true,
-        slug: true,
-        deskripsiSingkat: true,
-        tupoksiUtama: true,
-        visi: true,
-        misi: true,
-        fotoGrup: true,
-        isActive: true,
-        urutan: true,
-        proker: {
-          where: {
-            status: {
-              notIn: ["cancelled", "CANCELLED", "dibatalkan", "draft", "DRAFT"],
-            },
-          },
-          select: { idProker: true, namaProker: true },
-        },
-        kepengurusan: {
-          where: { status: "aktif" },
-          select: { idKepengurusan: true },
-        },
+    // 1 single HTTP pipeline untuk departemen + proker + agregasi jumlah pengurus aktif
+    const [depts, prokerRows, memberCounts] = await batchRead([
+      {
+        sql: `SELECT id_departemen, nama_departemen, singkatan, slug, deskripsi_singkat,
+                     tupoksi_utama, visi, misi, foto_grup, is_active, urutan
+              FROM M_Departemen
+              WHERE is_active = 1
+              ORDER BY urutan ASC`,
       },
-    });
+      {
+        sql: `SELECT id_departemen, nama_proker
+              FROM T_Proker
+              WHERE status NOT IN ('cancelled', 'CANCELLED', 'dibatalkan', 'draft', 'DRAFT')
+              ORDER BY urutan ASC, id_proker DESC`,
+      },
+      {
+        sql: `SELECT id_departemen, COUNT(*) AS cnt
+              FROM T_Kepengurusan
+              WHERE status = 'aktif' AND id_departemen IS NOT NULL
+              GROUP BY id_departemen`,
+      },
+    ]);
 
-    const result = depts.map((d) => ({
-      id: String(d.idDepartemen),
-      name: d.namaDepartemen,
-      code: d.singkatan || d.slug.toUpperCase(),
-      slug: d.slug,
-      shortDescription: d.deskripsiSingkat || "",
-      description: d.tupoksiUtama || "",
-      vision: d.visi || "",
-      mission: d.misi || "",
-      groupPhotoUrl: d.fotoGrup || null,
-      programNames: d.proker.map((p) => p.namaProker),
-      isActive: Boolean(d.isActive),
-      orderIndex: d.urutan,
-      _count: {
-        members: d.kepengurusan.length,
-        workPrograms: d.proker.length,
-      },
-    }));
+    const prokerByDept = new Map<number, string[]>();
+    for (const p of prokerRows) {
+      const deptId = Number(p.id_departemen);
+      const arr = prokerByDept.get(deptId) || [];
+      arr.push(String(p.nama_proker || ""));
+      prokerByDept.set(deptId, arr);
+    }
+
+    const memberCountByDept = new Map<number, number>();
+    for (const c of memberCounts) {
+      memberCountByDept.set(Number(c.id_departemen), Number(c.cnt ?? 0));
+    }
+
+    const result = depts.map((d) => {
+      const deptId = Number(d.id_departemen);
+      const programNames = prokerByDept.get(deptId) || [];
+      return {
+        id: String(deptId),
+        name: String(d.nama_departemen || ""),
+        code: String(d.singkatan || String(d.slug || "").toUpperCase()),
+        slug: String(d.slug || ""),
+        shortDescription: String(d.deskripsi_singkat || ""),
+        description: String(d.tupoksi_utama || ""),
+        vision: String(d.visi || ""),
+        mission: String(d.misi || ""),
+        groupPhotoUrl: d.foto_grup ? String(d.foto_grup) : null,
+        programNames,
+        isActive: Boolean(d.is_active),
+        orderIndex: Number(d.urutan ?? 0),
+        _count: {
+          members: memberCountByDept.get(deptId) || 0,
+          workPrograms: programNames.length,
+        },
+      };
+    });
 
     cachedDepartments = { data: result, expiry: 0 };
     return result;
@@ -88,79 +97,61 @@ export const getPublicDepartments = cache(async function getPublicDepartments():
 
 export const getPublicDepartmentBySlug = cache(async function getPublicDepartmentBySlug(slug: string) {
   try {
-    const dept = await prisma.mDepartemen.findFirst({
-      where: { slug, isActive: 1 },
-      select: {
-        idDepartemen: true,
-        namaDepartemen: true,
-        slug: true,
-        deskripsiSingkat: true,
-        tupoksiUtama: true,
-        visi: true,
-        misi: true,
-        kepengurusan: {
-          where: { status: "aktif" },
-          select: {
-            anggota: {
-              select: {
-                idPerisai: true,
-                namaLengkap: true,
-                linkedin: true,
-                instagram: true,
-                fotoUrl: true,
-              },
-            },
-            jabatan: {
-              select: {
-                namaJabatan: true,
-              },
-            },
-          },
-          orderBy: { urutan: "asc" },
-        },
-        proker: {
-          where: {
-            status: {
-              notIn: ["cancelled", "CANCELLED", "dibatalkan", "draft", "DRAFT"],
-            },
-          },
-          select: {
-            idProker: true,
-            namaProker: true,
-            slug: true,
-            deskripsi: true,
-          },
-          orderBy: { urutan: "asc" },
-        },
+    // 1 single HTTP pipeline (menggantikan 5 query nested Prisma sekuensial)
+    const [deptRows, memberRows, prokerRows] = await batchRead([
+      {
+        sql: `SELECT id_departemen, nama_departemen, slug, deskripsi_singkat, tupoksi_utama, visi, misi
+              FROM M_Departemen
+              WHERE slug = ? AND is_active = 1
+              LIMIT 1`,
+        args: [slug],
       },
-    });
+      {
+        sql: `SELECT a.id_perisai, a.nama_lengkap, a.linkedin, a.instagram, a.foto_url, j.nama_jabatan
+              FROM T_Kepengurusan k
+              JOIN M_Departemen d ON d.id_departemen = k.id_departemen
+              JOIN M_Anggota a ON a.id_perisai = k.id_perisai
+              LEFT JOIN M_Jabatan j ON j.id_jabatan = k.id_jabatan
+              WHERE d.slug = ? AND d.is_active = 1 AND k.status = 'aktif'
+              ORDER BY k.urutan ASC`,
+        args: [slug],
+      },
+      {
+        sql: `SELECT pr.id_proker, pr.nama_proker, pr.slug, pr.deskripsi
+              FROM T_Proker pr
+              JOIN M_Departemen d ON d.id_departemen = pr.id_departemen
+              WHERE d.slug = ? AND d.is_active = 1
+                AND pr.status NOT IN ('cancelled', 'CANCELLED', 'dibatalkan', 'draft', 'DRAFT')
+              ORDER BY pr.urutan ASC`,
+        args: [slug],
+      },
+    ]);
 
+    const dept = deptRows[0];
     if (!dept) return null;
 
     return {
-      id: String(dept.idDepartemen),
-      name: dept.namaDepartemen,
-      slug: dept.slug,
-      shortDescription: dept.deskripsiSingkat,
-      description: dept.tupoksiUtama,
-      vision: dept.visi,
-      mission: dept.misi,
-      members: dept.kepengurusan
-        .filter((k) => Boolean(k.anggota))
-        .map((k) => ({
-          id: k.anggota?.idPerisai || "",
-          name: k.anggota?.namaLengkap || "Anggota",
-          position: k.jabatan?.namaJabatan || "Pengurus",
-          linkedinUrl: k.anggota?.linkedin || null,
-          instagramUsername: k.anggota?.instagram || null,
-          photoUrl: k.anggota?.fotoUrl || null,
-        })),
-      workPrograms: dept.proker.map((p) => ({
-        id: String(p.idProker),
-        title: p.namaProker,
-        slug: p.slug,
-        summary: p.deskripsi,
-        content: p.deskripsi,
+      id: String(dept.id_departemen),
+      name: String(dept.nama_departemen || ""),
+      slug: String(dept.slug || ""),
+      shortDescription: dept.deskripsi_singkat ? String(dept.deskripsi_singkat) : null,
+      description: dept.tupoksi_utama ? String(dept.tupoksi_utama) : null,
+      vision: dept.visi ? String(dept.visi) : null,
+      mission: dept.misi ? String(dept.misi) : null,
+      members: memberRows.map((m) => ({
+        id: String(m.id_perisai || ""),
+        name: String(m.nama_lengkap || "Anggota"),
+        position: String(m.nama_jabatan || "Pengurus"),
+        linkedinUrl: m.linkedin ? String(m.linkedin) : null,
+        instagramUsername: m.instagram ? String(m.instagram) : null,
+        photoUrl: m.foto_url ? String(m.foto_url) : null,
+      })),
+      workPrograms: prokerRows.map((p) => ({
+        id: String(p.id_proker),
+        title: String(p.nama_proker || ""),
+        slug: String(p.slug || ""),
+        summary: p.deskripsi ? String(p.deskripsi) : null,
+        content: p.deskripsi ? String(p.deskripsi) : null,
       })),
     };
   } catch (err) {

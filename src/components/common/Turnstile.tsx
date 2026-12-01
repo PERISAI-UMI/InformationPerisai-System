@@ -60,6 +60,12 @@ export const Turnstile = forwardRef<TurnstileRef, TurnstileProps>(
   ) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const widgetIdRef = useRef<string | null>(null);
+    const onVerifyRef = useRef(onVerify);
+    const onExpireRef = useRef(onExpire);
+    const onErrorRef = useRef(onError);
+    onVerifyRef.current = onVerify;
+    onExpireRef.current = onExpire;
+    onErrorRef.current = onError;
     const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
     const reset = useCallback(() => {
@@ -77,9 +83,9 @@ export const Turnstile = forwardRef<TurnstileRef, TurnstileProps>(
     }));
 
     useEffect(() => {
-      // Jika site key tidak tersedia di lingkungan apapun, berikan token fallback agar form tidak terblokir
+      // Jika site key tidak tersedia di lingkungan apapun, berikan token fallback sekali saja
       if (!siteKey) {
-        onVerify("turnstile-not-configured");
+        onVerifyRef.current("turnstile-not-configured");
         return;
       }
 
@@ -104,19 +110,19 @@ export const Turnstile = forwardRef<TurnstileRef, TurnstileProps>(
             theme,
             size,
             callback: (token: string) => {
-              if (isMounted) onVerify(token);
+              if (isMounted) onVerifyRef.current(token);
             },
             "expired-callback": () => {
-              if (isMounted) onExpire?.();
+              if (isMounted) onExpireRef.current?.();
             },
             "error-callback": (err: unknown) => {
-              if (isMounted) onError?.(err);
+              if (isMounted) onErrorRef.current?.(err);
             },
           });
           widgetIdRef.current = wId;
         } catch (err) {
           console.error("[turnstile] Gagal merender widget:", err);
-          onError?.(err);
+          onErrorRef.current?.(err);
         }
       };
 
@@ -138,15 +144,19 @@ export const Turnstile = forwardRef<TurnstileRef, TurnstileProps>(
           };
           script.onerror = (e) => {
             console.error("[turnstile] Gagal memuat script Turnstile:", e);
-            onError?.(e);
+            onErrorRef.current?.(e);
           };
           document.head.appendChild(script);
         } else {
-          // Script sudah ada di DOM, tunggu hingga window.turnstile tersedia
+          // Script sudah ada di DOM, tunggu maksimal 15 detik agar tidak polling selamanya
+          let attempts = 0;
           const interval = setInterval(() => {
+            attempts += 1;
             if (window.turnstile) {
               clearInterval(interval);
               if (isMounted) renderWidget();
+            } else if (attempts >= 150) {
+              clearInterval(interval);
             }
           }, 100);
 
@@ -170,7 +180,7 @@ export const Turnstile = forwardRef<TurnstileRef, TurnstileProps>(
           } catch {}
         }
       };
-    }, [siteKey, theme, size, onVerify, onExpire, onError]);
+    }, [siteKey, theme, size]);
 
     if (!siteKey) {
       if (process.env.NODE_ENV !== "production") {

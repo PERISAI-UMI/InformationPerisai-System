@@ -1,31 +1,33 @@
-import prisma from "@/lib/db";
+import { batchRead } from "@/lib/db";
 
 export async function getDashboardOverview() {
   const now = Math.floor(Date.now() / 1000);
   try {
-    const [
-      countRows,
-      closingSoonOpportunitiesRaw,
-      recentPostsRaw,
-    ] = await Promise.all([
-      // Satu round-trip ke Turso untuk kelima counter (sebelumnya 5 query terpisah)
-      prisma.$queryRaw<Array<Record<string, number | bigint>>>`
-        SELECT
-          (SELECT COUNT(*) FROM T_Berita) AS totalPosts,
-          (SELECT COUNT(*) FROM T_Proker) AS totalWorkPrograms,
-          (SELECT COUNT(*) FROM T_Kompetisi) AS totalOpportunities,
-          (SELECT COUNT(*) FROM M_Anggota) AS totalMembers,
-          (SELECT COUNT(*) FROM T_Pesan_Masuk WHERE is_read = 0) AS unreadMessages`,
-      prisma.tKompetisi.findMany({
-        where: { deadlinePendaftaran: { gte: now } },
-        orderBy: { deadlinePendaftaran: "asc" },
-        take: 5,
-      }),
-      prisma.tBerita.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 5,
-        include: { departemen: { select: { namaDepartemen: true } } },
-      }),
+    // 1 single HTTP pipeline roundtrip untuk counter + kompetisi + berita terbaru (hemat kolom: tanpa konten/deskripsi penuh)
+    const [countRows, closingSoonOpportunitiesRaw, recentPostsRaw] = await batchRead([
+      {
+        sql: `SELECT
+                (SELECT COUNT(*) FROM T_Berita) AS totalPosts,
+                (SELECT COUNT(*) FROM T_Proker) AS totalWorkPrograms,
+                (SELECT COUNT(*) FROM T_Kompetisi) AS totalOpportunities,
+                (SELECT COUNT(*) FROM M_Anggota) AS totalMembers,
+                (SELECT COUNT(*) FROM T_Pesan_Masuk WHERE is_read = 0) AS unreadMessages`,
+      },
+      {
+        sql: `SELECT id_kompetisi, nama_kompetisi, slug, penyelenggara, kategori, deadline_pendaftaran, tipe
+              FROM T_Kompetisi
+              WHERE deadline_pendaftaran >= ?
+              ORDER BY deadline_pendaftaran ASC
+              LIMIT 5`,
+        args: [now],
+      },
+      {
+        sql: `SELECT b.id_berita, b.judul, b.slug, b.status, b.created_at, d.nama_departemen
+              FROM T_Berita b
+              LEFT JOIN M_Departemen d ON d.id_departemen = b.id_departemen
+              ORDER BY b.created_at DESC
+              LIMIT 5`,
+      },
     ]);
 
     const c = countRows[0] ?? {};
@@ -36,22 +38,24 @@ export async function getDashboardOverview() {
     const unreadMessages = Number(c.unreadMessages ?? 0);
 
     const closingSoonOpportunities = closingSoonOpportunitiesRaw.map((o) => ({
-      id: String(o.idKompetisi),
-      title: o.namaKompetisi,
-      slug: o.slug,
-      organizer: o.penyelenggara,
-      category: o.kategori,
-      deadlineAt: o.deadlinePendaftaran,
-      type: o.tipe,
+      id: String(o.id_kompetisi),
+      title: String(o.nama_kompetisi || ""),
+      slug: String(o.slug || ""),
+      organizer: String(o.penyelenggara || ""),
+      category: String(o.kategori || "LOMBA"),
+      deadlineAt: o.deadline_pendaftaran !== null && o.deadline_pendaftaran !== undefined
+        ? Number(o.deadline_pendaftaran)
+        : null,
+      type: String(o.tipe || "lomba"),
     }));
 
     const recentPosts = recentPostsRaw.map((p) => ({
-      id: String(p.idBerita),
-      title: p.judul,
-      slug: p.slug,
-      status: p.status,
-      createdAt: p.createdAt,
-      author: { name: p.departemen?.namaDepartemen || "Pengurus" },
+      id: String(p.id_berita),
+      title: String(p.judul || ""),
+      slug: String(p.slug || ""),
+      status: String(p.status || "DRAFT"),
+      createdAt: Number(p.created_at ?? 0),
+      author: { name: p.nama_departemen ? String(p.nama_departemen) : "Pengurus" },
     }));
 
     return {

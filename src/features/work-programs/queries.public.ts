@@ -1,5 +1,5 @@
 import { cache } from "react";
-import prisma from "@/lib/db";
+import { queryRead, type SqlArg } from "@/lib/db";
 
 export interface PublicWorkProgramItem {
   id: string;
@@ -30,87 +30,87 @@ export function invalidateWorkProgramsCache(): void {
   cachedWorkPrograms = null;
 }
 
+interface RawProkerRow {
+  id_proker: number;
+  nama_proker: string;
+  slug: string;
+  deskripsi: string | null;
+  indikator_keberhasilan: string | null;
+  target_pelaksanaan: string | null;
+  status: string;
+  foto_cover: string | null;
+  foto_dokumentasi: string | null;
+  dept_id: number | null;
+  dept_name: string | null;
+  dept_slug: string | null;
+  dept_code: string | null;
+  periode_name: string | null;
+}
+
+function mapProkerRow(p: RawProkerRow): PublicWorkProgramItem {
+  return {
+    id: String(p.id_proker),
+    name: p.nama_proker,
+    title: p.nama_proker,
+    slug: p.slug,
+    summary: p.indikator_keberhasilan || p.deskripsi || null,
+    description: p.deskripsi || "",
+    objectives: p.indikator_keberhasilan || null,
+    targetDate: p.target_pelaksanaan || null,
+    status: p.status,
+    coverImageUrl: p.foto_cover || null,
+    documentationUrl: p.foto_dokumentasi || null,
+    department: p.dept_id
+      ? {
+          id: String(p.dept_id),
+          name: p.dept_name || "Umum",
+          slug: p.dept_slug || "umum",
+          code: p.dept_code || null,
+        }
+      : {
+          id: "0",
+          name: "Umum",
+          slug: "umum",
+          code: null,
+        },
+    period: {
+      name: p.periode_name || "Periode Berjalan",
+    },
+  };
+}
+
 export const getPublicWorkPrograms = cache(async function getPublicWorkPrograms({
   departmentSlug,
 }: { departmentSlug?: string } = {}): Promise<PublicWorkProgramItem[]> {
-  // Tampilkan semua program kerja aktif (planned, ongoing, completed, published, rencana, berjalan, selesai) kecuali yang dibatalkan/cancelled
-  const whereClause: {
-    status: { notIn: string[] };
-    departemen?: { slug: string };
-  } = {
-    status: {
-      notIn: ["cancelled", "CANCELLED", "dibatalkan", "draft", "DRAFT"],
-    },
-  };
-
-  if (departmentSlug) {
-    whereClause.departemen = { slug: departmentSlug };
-  }
-
   try {
-    const programs = await prisma.tProker.findMany({
-      where: whereClause,
-      select: {
-        idProker: true,
-        namaProker: true,
-        slug: true,
-        deskripsi: true,
-        indikatorKeberhasilan: true,
-        targetPelaksanaan: true,
-        status: true,
-        fotoCover: true,
-        fotoDokumentasi: true,
-        departemen: {
-          select: {
-            idDepartemen: true,
-            namaDepartemen: true,
-            slug: true,
-            singkatan: true,
-          },
-        },
-        periode: {
-          select: {
-            namaPeriode: true,
-          },
-        },
-      },
-      orderBy: [{ urutan: "asc" }, { idProker: "desc" }],
-    });
+    // 1 single SQL JOIN (menggantikan 3 query Prisma sekuensial: T_Proker + M_Departemen + M_Periode)
+    const args: SqlArg[] = [];
+    const deptFilter = departmentSlug ? (args.push(departmentSlug), "AND d.slug = ?") : "";
 
-    const result = programs.map((p) => ({
-      id: String(p.idProker),
-      name: p.namaProker,
-      title: p.namaProker,
-      slug: p.slug,
-      summary: p.indikatorKeberhasilan || p.deskripsi,
-      description: p.deskripsi || "",
-      objectives: p.indikatorKeberhasilan || null,
-      targetDate: p.targetPelaksanaan || null,
-      status: p.status,
-      coverImageUrl: p.fotoCover || null,
-      documentationUrl: p.fotoDokumentasi || null,
-      department: p.departemen
-        ? {
-            id: String(p.departemen.idDepartemen),
-            name: p.departemen.namaDepartemen,
-            slug: p.departemen.slug,
-            code: p.departemen.singkatan,
-          }
-        : {
-            id: "0",
-            name: "Umum",
-            slug: "umum",
-            code: null,
-          },
-      period: {
-        name: p.periode?.namaPeriode || "Periode Berjalan",
-      },
-    }));
+    const rows = await queryRead<RawProkerRow>(
+      `SELECT
+        pr.id_proker, pr.nama_proker, pr.slug, pr.deskripsi, pr.indikator_keberhasilan,
+        pr.target_pelaksanaan, pr.status, pr.foto_cover, pr.foto_dokumentasi,
+        d.id_departemen AS dept_id, d.nama_departemen AS dept_name,
+        d.slug AS dept_slug, d.singkatan AS dept_code,
+        pe.nama_periode AS periode_name
+      FROM T_Proker pr
+      LEFT JOIN M_Departemen d ON d.id_departemen = pr.id_departemen
+      LEFT JOIN M_Periode pe ON pe.id_periode = pr.id_periode
+      WHERE pr.status NOT IN ('cancelled', 'CANCELLED', 'dibatalkan', 'draft', 'DRAFT')
+      ${deptFilter}
+      ORDER BY pr.urutan ASC, pr.id_proker DESC`,
+      args
+    );
 
+    const result = rows.map(mapProkerRow);
+    if (!departmentSlug) {
+      cachedWorkPrograms = { data: result, expiry: 0, key: "all" };
+    }
     return result;
   } catch (err) {
     console.warn("Notice: failed to load T_Proker:", err);
-    if (cachedWorkPrograms) {
+    if (!departmentSlug && cachedWorkPrograms) {
       return cachedWorkPrograms.data;
     }
     return [];
@@ -119,70 +119,30 @@ export const getPublicWorkPrograms = cache(async function getPublicWorkPrograms(
 
 export const getPublicWorkProgramBySlug = cache(async function getPublicWorkProgramBySlug(slug: string) {
   try {
-    const p = await prisma.tProker.findFirst({
-      where: {
-        slug,
-        status: {
-          notIn: ["cancelled", "CANCELLED", "dibatalkan"],
-        },
-      },
-      select: {
-        idProker: true,
-        namaProker: true,
-        slug: true,
-        deskripsi: true,
-        indikatorKeberhasilan: true,
-        targetPelaksanaan: true,
-        status: true,
-        fotoCover: true,
-        fotoDokumentasi: true,
-        departemen: {
-          select: {
-            idDepartemen: true,
-            namaDepartemen: true,
-            slug: true,
-            singkatan: true,
-          },
-        },
-        periode: {
-          select: {
-            namaPeriode: true,
-          },
-        },
-      },
-    });
+    const rows = await queryRead<RawProkerRow>(
+      `SELECT
+        pr.id_proker, pr.nama_proker, pr.slug, pr.deskripsi, pr.indikator_keberhasilan,
+        pr.target_pelaksanaan, pr.status, pr.foto_cover, pr.foto_dokumentasi,
+        d.id_departemen AS dept_id, d.nama_departemen AS dept_name,
+        d.slug AS dept_slug, d.singkatan AS dept_code,
+        pe.nama_periode AS periode_name
+      FROM T_Proker pr
+      LEFT JOIN M_Departemen d ON d.id_departemen = pr.id_departemen
+      LEFT JOIN M_Periode pe ON pe.id_periode = pr.id_periode
+      WHERE pr.slug = ?
+        AND pr.status NOT IN ('cancelled', 'CANCELLED', 'dibatalkan')
+      LIMIT 1`,
+      [slug]
+    );
 
+    const p = rows[0];
     if (!p) return null;
 
+    const mapped = mapProkerRow(p);
     return {
-      id: String(p.idProker),
-      name: p.namaProker,
-      title: p.namaProker,
-      slug: p.slug,
-      summary: p.indikatorKeberhasilan || p.deskripsi,
-      description: p.deskripsi || "",
-      objectives: p.indikatorKeberhasilan || null,
-      targetDate: p.targetPelaksanaan || null,
-      status: p.status,
-      coverImageUrl: p.fotoCover || null,
-      department: p.departemen
-        ? {
-            id: String(p.departemen.idDepartemen),
-            name: p.departemen.namaDepartemen,
-            slug: p.departemen.slug,
-            code: p.departemen.singkatan,
-          }
-        : {
-            id: "0",
-            name: "Umum",
-            slug: "umum",
-            code: null,
-          },
-      period: {
-        name: p.periode?.namaPeriode || "Periode Berjalan",
-      },
-      images: p.fotoDokumentasi
-        ? [{ mediaId: "dok-proker-1", url: p.fotoDokumentasi, caption: p.namaProker }]
+      ...mapped,
+      images: p.foto_dokumentasi
+        ? [{ mediaId: "dok-proker-1", url: p.foto_dokumentasi, caption: p.nama_proker }]
         : [],
     };
   } catch (err) {

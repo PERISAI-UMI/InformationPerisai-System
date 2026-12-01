@@ -1,11 +1,8 @@
-import { getPublishedPosts } from "@/features/posts/queries.public";
-import { getPublicWorkPrograms } from "@/features/work-programs/queries.public";
-import { getPublicActiveMembers } from "@/features/members/queries.public";
-import { getPublicStatistics } from "@/features/statistics/queries.public";
-import { getPublicOpportunities } from "@/features/opportunities/queries.public";
+import { batchRead } from "@/lib/db";
 import { getPublicSettings } from "@/features/settings/queries.public";
+import type { PublicWorkProgramItem } from "@/features/work-programs/queries.public";
 import { toYouTubeEmbedUrl, toYouTubeWatchUrl } from "@/lib/youtube";
-import { formatDateIndonesian } from "@/lib/dates";
+import { formatDateIndonesian, parseDate } from "@/lib/dates";
 
 import { BG, GOLD, Connector, Sparkle } from "./_components/visuals";
 import { HeroSection } from "./_components/HeroSection";
@@ -16,40 +13,110 @@ import { NewsMarqueeSection, MarqueeItem } from "./_components/NewsMarqueeSectio
 import { OpportunitiesMarqueeSection, OpportunityMarqueeItem } from "./_components/OpportunitiesMarqueeSection";
 import { PerisaiStoreSection } from "./_components/PerisaiStoreSection";
 
-export const revalidate = 60;
+// 5 menit ISR + on-demand revalidatePath("/") dari panel admin saat ada perubahan data
+export const revalidate = 300;
 
 export default async function HomePage() {
-  const [postsData, workPrograms, statistics, activeMembers, opportunitiesData, publicSettings] = await Promise.all([
-    getPublishedPosts({ pageSize: 12 }),
-    getPublicWorkPrograms(),
-    getPublicStatistics(),
-    getPublicActiveMembers(),
-    getPublicOpportunities(),
+  // Seluruh data beranda dimuat dalam 1 single HTTP pipeline ke Turso paralel dengan settings
+  // (memangkas 13 query Prisma sekuensial melalui Mutex -> 1 roundtrip ~95ms)
+  const [batchResult, publicSettings] = await Promise.all([
+    batchRead([
+      {
+        sql: `SELECT id_berita, judul, slug, kategori, ringkasan, tanggal_publish
+              FROM T_Berita
+              WHERE status IN ('published', 'PUBLISHED')
+              ORDER BY is_featured DESC, tanggal_publish DESC
+              LIMIT 12`,
+      },
+      {
+        sql: `SELECT
+                pr.id_proker, pr.nama_proker, pr.slug, pr.deskripsi, pr.indikator_keberhasilan,
+                pr.target_pelaksanaan, pr.status, pr.foto_cover, pr.foto_dokumentasi,
+                d.id_departemen AS dept_id, d.nama_departemen AS dept_name,
+                d.slug AS dept_slug, d.singkatan AS dept_code,
+                pe.nama_periode AS periode_name
+              FROM T_Proker pr
+              LEFT JOIN M_Departemen d ON d.id_departemen = pr.id_departemen
+              LEFT JOIN M_Periode pe ON pe.id_periode = pr.id_periode
+              WHERE pr.status NOT IN ('cancelled', 'CANCELLED', 'dibatalkan', 'draft', 'DRAFT')
+              ORDER BY pr.urutan ASC, pr.id_proker DESC`,
+      },
+      {
+        sql: `SELECT
+                (SELECT COUNT(*) FROM M_Pembina WHERE is_active = 1) +
+                (SELECT COUNT(*) FROM T_Kepengurusan k
+                 JOIN M_Periode p ON k.id_periode = p.id_periode
+                 WHERE p.is_active = 1) AS total_members`,
+      },
+      {
+        sql: `SELECT id_kompetisi, nama_kompetisi, slug, kategori, penyelenggara,
+                     deskripsi, deadline_pendaftaran
+              FROM T_Kompetisi
+              WHERE status IN ('published', 'PUBLISHED', 'open', 'OPEN', 'aktif')
+              ORDER BY deadline_pendaftaran ASC
+              LIMIT 12`,
+      },
+    ]).catch((err) => {
+      console.warn("Notice: failed to load homepage batch:", err);
+      return [[], [], [], []] as Array<Array<Record<string, unknown>>>;
+    }),
     getPublicSettings(),
   ]);
+
+  const [postRows, prokerRows, memberCountRows, oppRows] = batchResult;
+
+  const workPrograms: PublicWorkProgramItem[] = prokerRows.map((p) => ({
+    id: String(p.id_proker),
+    name: String(p.nama_proker || ""),
+    title: String(p.nama_proker || ""),
+    slug: String(p.slug || ""),
+    summary: p.indikator_keberhasilan
+      ? String(p.indikator_keberhasilan)
+      : p.deskripsi
+      ? String(p.deskripsi)
+      : null,
+    description: String(p.deskripsi || ""),
+    objectives: p.indikator_keberhasilan ? String(p.indikator_keberhasilan) : null,
+    targetDate: p.target_pelaksanaan ? String(p.target_pelaksanaan) : null,
+    status: String(p.status || "rencana"),
+    coverImageUrl: p.foto_cover ? String(p.foto_cover) : null,
+    documentationUrl: p.foto_dokumentasi ? String(p.foto_dokumentasi) : null,
+    department: p.dept_id
+      ? {
+          id: String(p.dept_id),
+          name: String(p.dept_name || "Umum"),
+          slug: String(p.dept_slug || "umum"),
+          code: p.dept_code ? String(p.dept_code) : null,
+        }
+      : { id: "0", name: "Umum", slug: "umum", code: null },
+    period: { name: String(p.periode_name || "Periode Berjalan") },
+  }));
+
+  const activeMemberCount = Number(memberCountRows[0]?.total_members ?? 0);
 
   const videoProfileUrl = publicSettings.video_profile_url || "https://www.youtube.com/embed/JWg_p9PfnTg?si=87vTr-0un14kRxu6";
   const videoProfileEmbedUrl = toYouTubeEmbedUrl(videoProfileUrl);
   const videoProfileWatchUrl = toYouTubeWatchUrl(videoProfileUrl);
 
-  const alumniStat =
-    publicSettings.stat_alumni_count ||
-    statistics.find((s) => s.label.toLowerCase().includes("alumni"))?.value ||
-    "300+";
+  const alumniStat = publicSettings.stat_alumni_count || "300+";
   const pengurusCount =
     publicSettings.stat_pengurus_count ||
-    (activeMembers.length > 0 ? activeMembers.length : "42");
+    (activeMemberCount > 0 ? activeMemberCount : "42");
   const alumniEra = publicSettings.stat_alumni_era_label || "2014 – Sekarang";
   const activePeriodLabel = publicSettings.stat_active_period_label || "Periode 2026/2027";
 
   // Berita 100% dari database (tanpa data dummy jika kosong)
-  const dbNewsItems: MarqueeItem[] = postsData.items.map((p) => ({
-    href: `/activity/${p.slug}`,
-    title: p.title,
-    caption: (p.excerpt || (p.publishedAt ? formatDateIndonesian(p.publishedAt) : "Berita Terbaru")).slice(0, 140),
-    tag: p.category || "Berita",
-    date: p.publishedAt ? formatDateIndonesian(p.publishedAt) : "Terbaru",
-  }));
+  const dbNewsItems: MarqueeItem[] = postRows.map((p) => {
+    const publishedIso = parseDate(p.tanggal_publish as number | null)?.toISOString() || null;
+    const excerpt = p.ringkasan ? String(p.ringkasan) : null;
+    return {
+      href: `/activity/${String(p.slug || "")}`,
+      title: String(p.judul || ""),
+      caption: (excerpt || (publishedIso ? formatDateIndonesian(publishedIso) : "Berita Terbaru")).slice(0, 140),
+      tag: String(p.kategori || "Berita"),
+      date: publishedIso ? formatDateIndonesian(publishedIso) : "Terbaru",
+    };
+  });
 
   const newsMarqueeItems: MarqueeItem[] =
     dbNewsItems.length === 0
@@ -61,16 +128,19 @@ export default async function HomePage() {
         })();
 
   // Peluang & Lomba 100% dari database (tanpa data dummy jika kosong)
-  const dbOpportunityItems: OpportunityMarqueeItem[] = opportunitiesData.items
-    .slice(0, 12)
-    .map((op) => ({
-      href: `/competition/${op.slug}`,
-      title: op.title,
-      caption: (op.description?.replace(/<[^>]*>/g, "") || op.organizer || "Kompetisi Mahasiswa").slice(0, 140),
-      tag: op.category || "LOMBA",
-      date: op.deadlineAt ? `Tenggat: ${formatDateIndonesian(op.deadlineAt)}` : "Terbuka",
-      organizer: op.organizer || "PERISAI UMI",
-    }));
+  const dbOpportunityItems: OpportunityMarqueeItem[] = oppRows.map((op) => {
+    const deadlineIso = parseDate(op.deadline_pendaftaran as number | null)?.toISOString() || null;
+    const organizer = String(op.penyelenggara || "PERISAI UMI");
+    const desc = String(op.deskripsi || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return {
+      href: `/competition/${String(op.slug || "")}`,
+      title: String(op.nama_kompetisi || ""),
+      caption: (desc || organizer || "Kompetisi Mahasiswa").slice(0, 140),
+      tag: String(op.kategori || "LOMBA"),
+      date: deadlineIso ? `Tenggat: ${formatDateIndonesian(deadlineIso)}` : "Terbuka",
+      organizer,
+    };
+  });
 
   const opportunityMarqueeItems: OpportunityMarqueeItem[] =
     dbOpportunityItems.length === 0

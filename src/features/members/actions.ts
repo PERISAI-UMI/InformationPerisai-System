@@ -129,26 +129,27 @@ export async function updateMemberAction(id: string, data: MemberInput): Promise
       });
     }
 
-    await prisma.mAnggota.update({
-      where: { idPerisai: existing.idPerisai },
-      data: {
-        namaLengkap: parsed.data.name,
-        ...(parsed.data.nim ? { nim: parsed.data.nim } : {}),
-        fotoUrl: parsed.data.avatarUrl || null,
-        status: parsed.data.isActive ? "aktif" : "cuti",
-      },
-    });
-
-    const updated = await prisma.tKepengurusan.update({
-      where: { idKepengurusan: numId },
-      data: {
-        idJabatan: jabatan.idJabatan,
-        idDepartemen: deptId,
-        idPeriode: periodId,
-        status: parsed.data.isActive ? "aktif" : "cuti",
-        urutan: parsed.data.orderIndex ?? 0,
-      },
-    });
+    const [, updated] = await prisma.$transaction([
+      prisma.mAnggota.update({
+        where: { idPerisai: existing.idPerisai },
+        data: {
+          namaLengkap: parsed.data.name,
+          ...(parsed.data.nim ? { nim: parsed.data.nim } : {}),
+          fotoUrl: parsed.data.avatarUrl || null,
+          status: parsed.data.isActive ? "aktif" : "cuti",
+        },
+      }),
+      prisma.tKepengurusan.update({
+        where: { idKepengurusan: numId },
+        data: {
+          idJabatan: jabatan.idJabatan,
+          idDepartemen: deptId,
+          idPeriode: periodId,
+          status: parsed.data.isActive ? "aktif" : "cuti",
+          urutan: parsed.data.orderIndex ?? 0,
+        },
+      }),
+    ]);
 
     await writeAuditLog({
       userId: session.user.id,

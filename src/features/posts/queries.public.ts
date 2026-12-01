@@ -1,5 +1,5 @@
 import { cache } from "react";
-import prisma from "@/lib/db";
+import { batchRead, type SqlArg } from "@/lib/db";
 import { parseDate } from "@/lib/dates";
 
 export interface GetPublishedPostsParams {
@@ -33,10 +33,8 @@ export interface PublishedPostsResult {
   categories: Array<{ name: string; count: number }>;
 }
 
-const postsCache = new Map<string, { data: PublishedPostsResult; expiry: number }>();
-
 export function invalidatePostsCache(): void {
-  postsCache.clear();
+  // No-op: ISR + R2 cache diinvalidasi via revalidatePath di server actions
 }
 
 export const getPublishedPosts = cache(async function getPublishedPosts({
@@ -48,91 +46,87 @@ export const getPublishedPosts = cache(async function getPublishedPosts({
 }: GetPublishedPostsParams = {}): Promise<PublishedPostsResult> {
   const skip = (page - 1) * pageSize;
 
-  const where: Record<string, unknown> = {
-    status: { in: ["published", "PUBLISHED"] },
-  };
+  const conditions: string[] = [`b.status IN ('published', 'PUBLISHED')`];
+  const args: SqlArg[] = [];
 
   if (category && category !== "Semua") {
-    where.kategori = category;
+    conditions.push(`b.kategori = ?`);
+    args.push(category);
   }
 
   if (isFeatured !== undefined) {
-    where.isFeatured = isFeatured ? 1 : 0;
+    conditions.push(`b.is_featured = ?`);
+    args.push(isFeatured ? 1 : 0);
   }
 
   if (search && search.trim() !== "") {
-    const q = search.trim();
-    where.OR = [
-      { judul: { contains: q } },
-      { ringkasan: { contains: q } },
-      { konten: { contains: q } },
-    ];
+    const like = `%${search.trim()}%`;
+    conditions.push(`(b.judul LIKE ? OR b.ringkasan LIKE ? OR b.konten LIKE ?)`);
+    args.push(like, like, like);
   }
 
+  const whereSql = `WHERE ${conditions.join(" AND ")}`;
+
   try {
-    const [rawItems, total, allCategories] = await Promise.all([
-      prisma.tBerita.findMany({
-        where,
-        orderBy: [
-          { isFeatured: "desc" },
-          { tanggalPublish: "desc" },
-        ],
-        skip,
-        take: pageSize,
-        select: {
-          idBerita: true,
-          judul: true,
-          slug: true,
-          kategori: true,
-          ringkasan: true,
-          fotoCover: true,
-          status: true,
-          tanggalPublish: true,
-          isFeatured: true,
-          departemen: {
-            select: {
-              idDepartemen: true,
-              namaDepartemen: true,
-            },
-          },
-        },
-      }),
-      prisma.tBerita.count({ where }),
-      prisma.tBerita.groupBy({
-        by: ["kategori"],
-        where: {
-          status: { in: ["published", "PUBLISHED"] },
-        },
-        _count: { _all: true },
-      }),
+    // 1 single HTTP pipeline roundtrip (menggantikan 4 query Prisma sekuensial)
+    const [rawItems, countRows, allCategories] = await batchRead([
+      {
+        sql: `SELECT
+                b.id_berita, b.judul, b.slug, b.kategori, b.ringkasan, b.foto_cover,
+                b.status, b.tanggal_publish, b.is_featured,
+                d.id_departemen AS dept_id, d.nama_departemen AS dept_name
+              FROM T_Berita b
+              LEFT JOIN M_Departemen d ON d.id_departemen = b.id_departemen
+              ${whereSql}
+              ORDER BY b.is_featured DESC, b.tanggal_publish DESC
+              LIMIT ? OFFSET ?`,
+        args: [...args, pageSize, skip],
+      },
+      {
+        sql: `SELECT COUNT(*) AS cnt FROM T_Berita b ${whereSql}`,
+        args,
+      },
+      {
+        sql: `SELECT kategori, COUNT(*) AS cnt
+              FROM T_Berita
+              WHERE status IN ('published', 'PUBLISHED')
+              GROUP BY kategori`,
+      },
     ]);
 
-    // Hitung jumlah tiap kategori
+    const total = Number(countRows[0]?.cnt ?? 0);
+
     const categoryCounts: Record<string, number> = { Semua: 0 };
     for (const item of allCategories) {
-      categoryCounts.Semua += item._count._all;
+      const cnt = Number(item.cnt ?? 0);
+      categoryCounts.Semua += cnt;
       if (item.kategori) {
-        categoryCounts[item.kategori] = (categoryCounts[item.kategori] || 0) + item._count._all;
+        const cat = String(item.kategori);
+        categoryCounts[cat] = (categoryCounts[cat] || 0) + cnt;
       }
     }
 
-    const items = rawItems.map((p) => ({
-      id: String(p.idBerita),
-      title: p.judul,
-      slug: p.slug,
-      category: p.kategori || "Berita",
-      excerpt: p.ringkasan,
-      content: p.ringkasan, // Menggunakan ringkasan untuk listing untuk menghemat transfer data
-      coverImageUrl: p.fotoCover || "/og-default.webp",
-      status: p.status,
-      publishedAt: parseDate(p.tanggalPublish)?.toISOString() || null,
-      isFeatured: Boolean(p.isFeatured),
-      department: p.departemen ? { id: String(p.departemen.idDepartemen), name: p.departemen.namaDepartemen } : null,
-      author: { name: p.departemen?.namaDepartemen || "Pengurus PERISAI UMI" },
-      readTime: Math.max(2, Math.ceil((p.ringkasan ? p.ringkasan.split(/\s+/).length : 60) / 40)),
-    }));
+    const items = rawItems.map((p) => {
+      const excerpt = p.ringkasan ? String(p.ringkasan) : null;
+      const deptName = p.dept_name ? String(p.dept_name) : null;
+      return {
+        id: String(p.id_berita),
+        title: String(p.judul || ""),
+        slug: String(p.slug || ""),
+        category: String(p.kategori || "Berita"),
+        excerpt,
+        content: excerpt,
+        coverImageUrl: p.foto_cover ? String(p.foto_cover) : "/og-default.webp",
+        status: String(p.status || "published"),
+        publishedAt: parseDate(p.tanggal_publish as number | null)?.toISOString() || null,
+        isFeatured: Boolean(p.is_featured),
+        department: p.dept_id ? { id: String(p.dept_id), name: deptName || "" } : null,
+        author: { name: deptName || "Pengurus PERISAI UMI" },
+        readTime: Math.max(2, Math.ceil((excerpt ? excerpt.split(/\s+/).length : 60) / 40)),
+      };
+    });
 
-    const result: PublishedPostsResult = {
+    return {
       items,
       total,
       page,
@@ -140,8 +134,6 @@ export const getPublishedPosts = cache(async function getPublishedPosts({
       totalPages: Math.max(1, Math.ceil(total / pageSize)),
       categories: Object.entries(categoryCounts).map(([name, count]) => ({ name, count })),
     };
-
-    return result;
   } catch (err) {
     console.warn("Notice: failed to load T_Berita:", err);
     return {
@@ -157,73 +149,77 @@ export const getPublishedPosts = cache(async function getPublishedPosts({
 
 export const getPublishedPostBySlug = cache(async function getPublishedPostBySlug(slug: string) {
   try {
-    const p = await prisma.tBerita.findFirst({
-      where: {
-        slug,
-        status: { in: ["published", "PUBLISHED"] },
+    // 1 single HTTP pipeline roundtrip untuk detail artikel + artikel terkait sekaligus
+    const [postRows, relatedRows] = await batchRead([
+      {
+        sql: `SELECT
+                b.id_berita, b.judul, b.slug, b.kategori, b.ringkasan, b.konten,
+                b.foto_cover, b.foto_dokumentasi, b.status, b.tanggal_publish, b.is_featured,
+                d.id_departemen AS dept_id, d.nama_departemen AS dept_name
+              FROM T_Berita b
+              LEFT JOIN M_Departemen d ON d.id_departemen = b.id_departemen
+              WHERE b.slug = ? AND b.status IN ('published', 'PUBLISHED')
+              LIMIT 1`,
+        args: [slug],
       },
-      include: {
-        departemen: true,
+      {
+        sql: `SELECT
+                b.id_berita, b.judul, b.slug, b.kategori, b.ringkasan, b.foto_cover,
+                b.tanggal_publish,
+                d.id_departemen AS dept_id, d.nama_departemen AS dept_name
+              FROM T_Berita b
+              LEFT JOIN M_Departemen d ON d.id_departemen = b.id_departemen
+              WHERE b.status IN ('published', 'PUBLISHED')
+                AND b.slug != ?
+                AND (
+                  b.kategori = (SELECT kategori FROM T_Berita WHERE slug = ? LIMIT 1)
+                  OR (SELECT kategori FROM T_Berita WHERE slug = ? LIMIT 1) IS NULL
+                )
+              ORDER BY b.tanggal_publish DESC
+              LIMIT 3`,
+        args: [slug, slug, slug],
       },
-    });
+    ]);
 
+    const p = postRows[0];
     if (!p) return null;
 
-    // Dapatkan berita terkait dengan select hemat kolom
-    const rawRelated = await prisma.tBerita.findMany({
-      where: {
-        status: { in: ["published", "PUBLISHED"] },
-        slug: { not: slug },
-        ...(p.kategori ? { kategori: p.kategori } : {}),
-      },
-      take: 3,
-      orderBy: { tanggalPublish: "desc" },
-      select: {
-        idBerita: true,
-        judul: true,
-        slug: true,
-        kategori: true,
-        ringkasan: true,
-        fotoCover: true,
-        tanggalPublish: true,
-        departemen: {
-          select: {
-            idDepartemen: true,
-            namaDepartemen: true,
-          },
-        },
-      },
+    const relatedPosts = relatedRows.map((rp) => {
+      const excerpt = rp.ringkasan ? String(rp.ringkasan) : null;
+      const deptName = rp.dept_name ? String(rp.dept_name) : null;
+      return {
+        id: String(rp.id_berita),
+        title: String(rp.judul || ""),
+        slug: String(rp.slug || ""),
+        category: String(rp.kategori || "Berita"),
+        excerpt,
+        coverImageUrl: rp.foto_cover ? String(rp.foto_cover) : "/og-default.jpg",
+        publishedAt: parseDate(rp.tanggal_publish as number | null)?.toISOString() || null,
+        department: rp.dept_id ? { id: String(rp.dept_id), name: deptName || "" } : null,
+        author: { name: deptName || "Pengurus PERISAI UMI" },
+        readTime: Math.max(2, Math.ceil((excerpt ? excerpt.split(/\s+/).length : 60) / 40)),
+      };
     });
 
-    const relatedPosts = rawRelated.map((rp) => ({
-      id: String(rp.idBerita),
-      title: rp.judul,
-      slug: rp.slug,
-      category: rp.kategori || "Berita",
-      excerpt: rp.ringkasan,
-      coverImageUrl: rp.fotoCover || "/og-default.jpg",
-      publishedAt: parseDate(rp.tanggalPublish)?.toISOString() || null,
-      department: rp.departemen ? { id: String(rp.departemen.idDepartemen), name: rp.departemen.namaDepartemen } : null,
-      author: { name: rp.departemen?.namaDepartemen || "Pengurus PERISAI UMI" },
-      readTime: Math.max(2, Math.ceil((rp.ringkasan ? rp.ringkasan.split(/\s+/).length : 60) / 40)),
-    }));
+    const content = String(p.konten || "");
+    const deptName = p.dept_name ? String(p.dept_name) : null;
 
     return {
-      id: String(p.idBerita),
-      title: p.judul,
-      slug: p.slug,
-      category: p.kategori || "Berita",
-      excerpt: p.ringkasan,
-      content: p.konten,
-      coverImageUrl: p.fotoCover || "/og-default.webp",
-      status: p.status,
-      publishedAt: parseDate(p.tanggalPublish)?.toISOString() || null,
-      isFeatured: Boolean(p.isFeatured),
-      department: p.departemen ? { id: String(p.departemen.idDepartemen), name: p.departemen.namaDepartemen } : null,
-      author: { name: p.departemen?.namaDepartemen || "Pengurus PERISAI UMI" },
-      readTime: Math.max(2, Math.ceil((p.konten ? p.konten.split(/\s+/).length : 200) / 180)),
-      images: p.fotoDokumentasi
-        ? [{ id: "dok-1", url: p.fotoDokumentasi, caption: p.judul, altText: p.judul, sortOrder: 0 }]
+      id: String(p.id_berita),
+      title: String(p.judul || ""),
+      slug: String(p.slug || ""),
+      category: String(p.kategori || "Berita"),
+      excerpt: p.ringkasan ? String(p.ringkasan) : null,
+      content,
+      coverImageUrl: p.foto_cover ? String(p.foto_cover) : "/og-default.webp",
+      status: String(p.status || "published"),
+      publishedAt: parseDate(p.tanggal_publish as number | null)?.toISOString() || null,
+      isFeatured: Boolean(p.is_featured),
+      department: p.dept_id ? { id: String(p.dept_id), name: deptName || "" } : null,
+      author: { name: deptName || "Pengurus PERISAI UMI" },
+      readTime: Math.max(2, Math.ceil((content ? content.split(/\s+/).length : 200) / 180)),
+      images: p.foto_dokumentasi
+        ? [{ id: "dok-1", url: String(p.foto_dokumentasi), caption: String(p.judul || ""), altText: String(p.judul || ""), sortOrder: 0 }]
         : [],
       relatedPosts,
     };

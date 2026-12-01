@@ -1,4 +1,4 @@
-import prisma from "@/lib/db";
+import { batchRead, type SqlArg } from "@/lib/db";
 
 export interface AuditActorInfo {
   name: string;
@@ -52,92 +52,110 @@ export async function getAdminAuditLogs({
   page?: number;
   pageSize?: number;
 } = {}) {
-  const skip = (page - 1) * pageSize;
-  const q = search.trim().toLowerCase();
+  const safePage = Math.max(1, Number.isFinite(page) ? page : 1);
+  const skip = (safePage - 1) * pageSize;
+  const q = search.trim();
 
-  // Muat semua akun & anggota untuk resolusi cepat Nama, PRN, dan Role
-  const allAccounts = await prisma.mAkun.findMany({
-    include: {
-      anggota: { select: { namaLengkap: true, email: true } },
-      role: { select: { namaRole: true, label: true } },
+  const whereArgs: SqlArg[] = [];
+  const whereSql = q
+    ? (() => {
+        const like = `%${q}%`;
+        whereArgs.push(like, like, like, like, like, like, like, like);
+        return `WHERE (
+          l.aksi LIKE ? OR l.entitas LIKE ? OR l.data_baru LIKE ? OR l.data_lama LIKE ?
+          OR a.nama_lengkap LIKE ? OR ak.id_perisai LIKE ? OR r.label LIKE ? OR r.nama_role LIKE ?
+        )`;
+      })()
+    : "";
+
+  const baseFrom = `
+    FROM T_Audit_Log l
+    LEFT JOIN M_Akun ak ON ak.id_akun = l.id_akun
+    LEFT JOIN M_Anggota a ON a.id_perisai = ak.id_perisai
+    LEFT JOIN M_Role r ON r.id_role = ak.id_role
+  `;
+
+  // 1 single HTTP pipeline roundtrip: paginated SQL JOIN + total count + fallback actor
+  const [rawLogs, countRows, fallbackRows] = await batchRead([
+    {
+      sql: `SELECT
+              l.id_log, l.id_akun, l.aksi, l.entitas, l.id_entitas,
+              l.data_lama, l.data_baru, l.ip_address, l.created_at,
+              ak.id_perisai AS actor_prn,
+              a.nama_lengkap AS actor_name,
+              a.email AS actor_email,
+              r.label AS actor_role_label,
+              r.nama_role AS actor_role_name
+            ${baseFrom}
+            ${whereSql}
+            ORDER BY l.created_at DESC, l.id_log DESC
+            LIMIT ? OFFSET ?`,
+      args: [...whereArgs, pageSize, skip],
     },
-  });
+    {
+      sql: `SELECT COUNT(*) AS cnt ${baseFrom} ${whereSql}`,
+      args: whereArgs,
+    },
+    {
+      sql: `SELECT ak.id_perisai, a.nama_lengkap, a.email, r.label, r.nama_role
+            FROM M_Akun ak
+            LEFT JOIN M_Anggota a ON a.id_perisai = ak.id_perisai
+            LEFT JOIN M_Role r ON r.id_role = ak.id_role
+            ORDER BY CASE WHEN r.nama_role = 'SUPER_ADMIN' THEN 0 ELSE 1 END, ak.id_akun ASC
+            LIMIT 1`,
+    },
+  ]);
 
-  const accountById = new Map(
-    allAccounts.map((a) => [
-      a.idAkun,
-      {
-        name: a.anggota?.namaLengkap || a.idPerisai,
-        prn: a.idPerisai,
-        role: a.role?.label || a.role?.namaRole || "Pengurus",
-        email: a.anggota?.email || "",
-      },
-    ])
-  );
-
-  // Fallback ke Super Admin utama untuk log legacy yang belum menyimpan id_akun
-  const defaultSuperAdmin =
-    allAccounts.find((a) => a.role?.namaRole === "SUPER_ADMIN") || allAccounts[0];
-  const fallbackActor: AuditActorInfo = defaultSuperAdmin
+  const fb = fallbackRows[0];
+  const fallbackActor: AuditActorInfo = fb
     ? {
-        name: defaultSuperAdmin.anggota?.namaLengkap || defaultSuperAdmin.idPerisai,
-        prn: defaultSuperAdmin.idPerisai,
-        role: defaultSuperAdmin.role?.label || defaultSuperAdmin.role?.namaRole || "Super Administrator",
-        email: defaultSuperAdmin.anggota?.email || "",
+        name: String(fb.nama_lengkap || fb.id_perisai || "Pengurus"),
+        prn: String(fb.id_perisai || "-"),
+        role: String(fb.label || fb.nama_role || "Super Administrator"),
+        email: String(fb.email || ""),
       }
     : {
-        name: "Aisyah Ramadhani Muchlis",
-        prn: "PRN0238",
+        name: "Sistem PERISAI",
+        prn: "SYSTEM",
         role: "Super Administrator",
-        email: "aisyahramadhani.m@gmail.com",
+        email: "",
       };
 
-  const rawLogs = await prisma.tAuditLog.findMany({
-    orderBy: { createdAt: "desc" },
-  });
+  const items = rawLogs.map((log) => {
+    const rawDetail = log.data_baru ? String(log.data_baru) : log.data_lama ? String(log.data_lama) : null;
+    const { actorFromJson, cleanDetails } = parseAuditDetails(rawDetail);
 
-  const mappedLogs = rawLogs.map((log) => {
-    const { actorFromJson, cleanDetails } = parseAuditDetails(log.dataBaru || log.dataLama);
-    const resolvedActor =
-      (log.idAkun ? accountById.get(log.idAkun) : null) ||
-      actorFromJson ||
-      fallbackActor;
+    const actorFromDb: AuditActorInfo | null = log.actor_prn
+      ? {
+          name: String(log.actor_name || log.actor_prn),
+          prn: String(log.actor_prn),
+          role: String(log.actor_role_label || log.actor_role_name || "Pengurus"),
+          email: String(log.actor_email || ""),
+        }
+      : null;
 
-    const detailText =
-      cleanDetails ||
-      (log.idEntitas ? `ID Entitas: ${log.idEntitas}` : "-");
+    const resolvedActor = actorFromDb || actorFromJson || fallbackActor;
+    const entityId = log.id_entitas ? String(log.id_entitas) : null;
+    const detailText = cleanDetails || (entityId ? `ID Entitas: ${entityId}` : "-");
 
     return {
-      id: String(log.idLog),
-      action: log.aksi,
-      resource: log.entitas,
-      entityId: log.idEntitas,
+      id: String(log.id_log),
+      action: String(log.aksi || ""),
+      resource: String(log.entitas || ""),
+      entityId,
       details: detailText,
-      ipHash: log.ipAddress,
-      createdAt: log.createdAt,
+      ipHash: log.ip_address ? String(log.ip_address) : null,
+      createdAt: Number(log.created_at ?? 0),
       user: resolvedActor,
     };
   });
 
-  const filteredLogs = q
-    ? mappedLogs.filter(
-        (item) =>
-          item.action.toLowerCase().includes(q) ||
-          item.resource.toLowerCase().includes(q) ||
-          (item.details && item.details.toLowerCase().includes(q)) ||
-          item.user.name.toLowerCase().includes(q) ||
-          item.user.prn.toLowerCase().includes(q) ||
-          item.user.role.toLowerCase().includes(q)
-      )
-    : mappedLogs;
-
-  const total = filteredLogs.length;
-  const paginatedItems = filteredLogs.slice(skip, skip + pageSize);
+  const total = Number(countRows[0]?.cnt ?? 0);
 
   return {
-    items: paginatedItems,
+    items,
     total,
-    page,
+    page: safePage,
     pageSize,
     totalPages: Math.max(1, Math.ceil(total / pageSize)),
   };

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import prisma from "@/lib/db";
+import { queryRead } from "@/lib/db";
 
 let cachedSettings: { data: Record<string, string>; expiresAt: number } | null = null;
 
@@ -9,17 +9,14 @@ export function invalidateSettingsCache(): void {
 
 export const getPublicSettings = cache(async function getPublicSettings(): Promise<Record<string, string>> {
   try {
-    const settings = await prisma.tPengaturan.findMany({
-      select: {
-        kunci: true,
-        nilai: true,
-      },
-    });
+    const settings = await queryRead<{ kunci: string; nilai: string | null }>(
+      `SELECT kunci, nilai FROM T_Pengaturan`
+    );
 
     const record: Record<string, string> = {};
     for (const s of settings) {
-      if (s.nilai !== null) {
-        record[s.kunci] = s.nilai;
+      if (s.nilai !== null && s.nilai !== undefined) {
+        record[s.kunci] = String(s.nilai);
       }
     }
 

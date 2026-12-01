@@ -1,35 +1,46 @@
-import prisma from "@/lib/db";
+import prisma, { batchRead } from "@/lib/db";
 
 export async function getAdminGallery({ page = 1, pageSize = 24 } = {}) {
-  const skip = (page - 1) * pageSize;
+  const safePage = Math.max(1, Number.isFinite(page) ? page : 1);
+  const skip = (safePage - 1) * pageSize;
 
-  const [itemsRaw, total] = await Promise.all([
-    prisma.tMedia.findMany({
-      orderBy: { createdAt: "desc" },
-      skip,
-      take: pageSize,
-    }),
-    prisma.tMedia.count(),
+  const [itemsRaw, countRows] = await batchRead([
+    {
+      sql: `SELECT id_media, kunci_penyimpanan, nama_berkas, tipe_mime, ukuran_byte, alt_text, created_at, url
+            FROM T_Media
+            ORDER BY created_at DESC
+            LIMIT ? OFFSET ?`,
+      args: [pageSize, skip],
+    },
+    {
+      sql: `SELECT COUNT(*) AS cnt FROM T_Media`,
+    },
   ]);
 
-  const items = itemsRaw.map((m) => ({
-    id: m.idMedia,
-    storageKey: m.kunciPenyimpanan,
-    originalName: m.namaBerkas,
-    mimeType: m.tipeMime,
-    sizeBytes: m.ukuranByte,
-    altText: m.altText,
-    createdAt: m.createdAt,
-    url: m.url || `/uploads/${m.kunciPenyimpanan}`,
-    filename: m.kunciPenyimpanan,
-    size: m.ukuranByte,
-    uploader: { name: "Pengurus" },
-  }));
+  const total = Number(countRows[0]?.cnt ?? 0);
+
+  const items = itemsRaw.map((m) => {
+    const key = String(m.kunci_penyimpanan || "");
+    const sizeBytes = Number(m.ukuran_byte ?? 0);
+    return {
+      id: String(m.id_media),
+      storageKey: key,
+      originalName: String(m.nama_berkas || ""),
+      mimeType: String(m.tipe_mime || ""),
+      sizeBytes,
+      altText: m.alt_text ? String(m.alt_text) : null,
+      createdAt: Number(m.created_at ?? 0),
+      url: m.url ? String(m.url) : `/uploads/${key}`,
+      filename: key,
+      size: sizeBytes,
+      uploader: { name: "Pengurus" },
+    };
+  });
 
   return {
     items,
     total,
-    page,
+    page: safePage,
     pageSize,
     totalPages: Math.ceil(total / pageSize),
   };

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { storage } from "@/lib/storage";
-import { processImage, getOutputExtension, getOutputMimeType } from "@/lib/images";
+import { processImageWithMeta } from "@/lib/images";
 import prisma from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -55,18 +55,16 @@ export async function POST(request: Request) {
 
     const isImage = file.type.startsWith("image/");
     const buffer = Buffer.from(await file.arrayBuffer());
-
-    // Proses gambar (edge-safe: bypass sharp di Cloudflare Workers)
-    const processedBuffer = isImage
-      ? await processImage(buffer, { maxWidth: 1920 })
-      : buffer;
-
-    // Tentukan ekstensi dan MIME type output (edge-aware)
     const originalExt = "." + (file.name.split(".").pop() || "bin").toLowerCase();
-    const outputExt = isImage
-      ? getOutputExtension(file.type, originalExt)
-      : originalExt;
-    const outputMime = isImage ? getOutputMimeType(file.type) : file.type;
+
+    // Proses gambar secara atomik tanpa global mutable state (aman untuk upload paralel)
+    const processed = isImage
+      ? await processImageWithMeta(buffer, file.type, originalExt, { maxWidth: 1920 })
+      : { buffer, outputExt: originalExt, outputMime: file.type, convertedToWebp: false };
+
+    const processedBuffer = processed.buffer;
+    const outputExt = processed.outputExt;
+    const outputMime = processed.outputMime;
 
     // Sanitasi nama file: hapus karakter non-alphanumeric kecuali _ dan -
     const baseName = file.name

@@ -13,14 +13,41 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import type { AuthUser, Session, PermissionKey } from "@/types";
-import prisma from "./db";
+import prisma, { queryRead } from "./db";
+import { computeDefaultPermissions } from "./permissions";
 
 export const SESSION_COOKIE_NAME = "perisai_session_id";
 export const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60; // 7 hari
 
-// In-memory cache per-token untuk mencegah round-trip berulang ke Turso DB saat navigasi admin
+// In-memory cache per-token (dibatasi maksimal 200 entri untuk mencegah memory leak di isolate)
 const sessionMemoryCache = new Map<string, { session: Session; expiry: number }>();
 const SESSION_CACHE_TTL_MS = 30 * 1000; // 30 detik
+const SESSION_CACHE_MAX_SIZE = 200;
+
+/**
+ * Bersihkan cache sesi in-memory (dipanggil saat role/izin/status akun diubah).
+ */
+export function clearSessionMemoryCache(token?: string): void {
+  if (token) {
+    sessionMemoryCache.delete(token);
+  } else {
+    sessionMemoryCache.clear();
+  }
+}
+
+function setSessionMemoryCache(token: string, session: Session, expiry: number): void {
+  if (sessionMemoryCache.size >= SESSION_CACHE_MAX_SIZE) {
+    const now = Date.now();
+    for (const [k, v] of sessionMemoryCache.entries()) {
+      if (v.expiry <= now) sessionMemoryCache.delete(k);
+    }
+    if (sessionMemoryCache.size >= SESSION_CACHE_MAX_SIZE) {
+      const oldestKey = sessionMemoryCache.keys().next().value;
+      if (oldestKey) sessionMemoryCache.delete(oldestKey);
+    }
+  }
+  sessionMemoryCache.set(token, { session, expiry });
+}
 
 /**
  * Buat sesi baru di tabel T_Sesi dan kembalikan token unik ber-entropi tinggi.
@@ -94,74 +121,82 @@ export const getSession = cache(async function getSession(): Promise<Session | n
 
     const now = Math.floor(nowMs / 1000);
 
-    // Lookup record sesi di T_Sesi dengan eager loading akun & relasinya
-    const sessionRecord = await prisma.tSesi.findUnique({
-      where: { token },
-      include: {
-        akun: {
-          include: {
-            role: true,
-            anggota: {
-              select: {
-                idPerisai: true,
-                namaLengkap: true,
-                email: true,
-                kepengurusan: {
-                  where: { status: "aktif" },
-                  select: {
-                    idDepartemen: true,
-                    tier: true,
-                    departemen: {
-                      select: { idDepartemen: true, slug: true },
-                    },
-                    jabatan: {
-                      select: { namaJabatan: true },
-                    },
-                  },
-                  take: 1,
-                  orderBy: { idKepengurusan: "desc" },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
+    // 1 single JOIN query stateless via HTTP pipeline (menggantikan 7 query nested Prisma sekuensial)
+    const rows = await queryRead<{
+      expires_at: number;
+      akun_is_active: number;
+      nama_role: string;
+      role_permissions: string | null;
+      id_perisai: string;
+      nama_lengkap: string;
+      email: string;
+      kep_id_departemen: number | null;
+      kep_tier: string | null;
+      dept_id: number | null;
+      dept_slug: string | null;
+      pos_title: string | null;
+    }>(
+      `SELECT
+        s.expires_at,
+        ak.is_active AS akun_is_active,
+        r.nama_role,
+        r.permissions AS role_permissions,
+        a.id_perisai,
+        a.nama_lengkap,
+        a.email,
+        k.id_departemen AS kep_id_departemen,
+        k.tier AS kep_tier,
+        d.id_departemen AS dept_id,
+        d.slug AS dept_slug,
+        j.nama_jabatan AS pos_title
+      FROM T_Sesi s
+      JOIN M_Akun ak ON ak.id_akun = s.id_akun
+      JOIN M_Role r ON r.id_role = ak.id_role
+      JOIN M_Anggota a ON a.id_perisai = ak.id_perisai
+      LEFT JOIN T_Kepengurusan k ON k.id_kepengurusan = (
+        SELECT k2.id_kepengurusan
+        FROM T_Kepengurusan k2
+        WHERE k2.id_perisai = a.id_perisai AND k2.status = 'aktif'
+        ORDER BY k2.id_kepengurusan DESC
+        LIMIT 1
+      )
+      LEFT JOIN M_Departemen d ON d.id_departemen = k.id_departemen
+      LEFT JOIN M_Jabatan j ON j.id_jabatan = k.id_jabatan
+      WHERE s.token = ?
+      LIMIT 1`,
+      [token]
+    );
 
-    if (!sessionRecord) {
+    const row = rows[0];
+    if (!row) {
       return null;
     }
 
     // Validasi masa aktif sesi
-    if (sessionRecord.expiresAt <= now) {
+    if (Number(row.expires_at) <= now) {
       try {
-        await prisma.tSesi.delete({ where: { token } });
+        await prisma.tSesi.deleteMany({ where: { token } });
       } catch {
         // Abaikan jika record telah dihapus oleh worker lain
       }
       return null;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sessionAny = sessionRecord as any;
-    const akun = sessionAny.akun;
-    if (!akun || !akun.isActive || akun.isActive !== 1 || !akun.anggota) {
+    if (Number(row.akun_is_active) !== 1 || !row.id_perisai) {
       return null;
     }
 
-    const { anggota, role } = akun;
-    const cmsRole = mapRoleToCmsRole(role.namaRole);
-    const kep = anggota.kepengurusan[0];
-    const deptSlug = kep?.departemen?.slug || undefined;
-    const deptNum = kep?.departemen?.idDepartemen ?? kep?.idDepartemen ?? null;
-    const posTitle = kep?.jabatan?.namaJabatan || undefined;
-    const tier = kep?.tier || undefined;
+    const cmsRole = mapRoleToCmsRole(String(row.nama_role || "EDITOR"));
+    const deptSlug = row.dept_slug || undefined;
+    const deptNum = row.dept_id ?? row.kep_id_departemen ?? null;
+    const posTitle = row.pos_title || undefined;
+    const tier = row.kep_tier || undefined;
 
     // Baca permissions dinamis dari tabel M_Role
     let dynamicPermissions: PermissionKey[] = [];
-    if (role.permissions) {
+    if (row.role_permissions) {
       try {
-        const parsed = JSON.parse(role.permissions);
+        const parsed = JSON.parse(row.role_permissions);
         if (Array.isArray(parsed) && parsed.length > 0) {
           dynamicPermissions = parsed as PermissionKey[];
         }
@@ -171,7 +206,6 @@ export const getSession = cache(async function getSession(): Promise<Session | n
     }
 
     // Jika permissions dinamis dari basis data ada, prioritaskan; fallback ke komputasi default jabatan
-    const { computeDefaultPermissions } = await import("./permissions");
     const permissions =
       dynamicPermissions.length > 0
         ? dynamicPermissions
@@ -179,24 +213,21 @@ export const getSession = cache(async function getSession(): Promise<Session | n
 
     const sessionObj: Session = {
       user: {
-        id: anggota.idPerisai,
-        name: anggota.namaLengkap,
-        email: anggota.email,
+        id: row.id_perisai,
+        name: row.nama_lengkap,
+        email: row.email,
         role: cmsRole,
-        isActive: Boolean(akun.isActive),
+        isActive: true,
         departmentId: deptSlug,
-        departmentNumericId: deptNum,
+        departmentNumericId: deptNum !== null ? Number(deptNum) : null,
         positionTitle: posTitle,
         tier,
         permissions,
       },
-      expires: new Date(sessionRecord.expiresAt * 1000).toISOString(),
+      expires: new Date(Number(row.expires_at) * 1000).toISOString(),
     };
 
-    sessionMemoryCache.set(token, {
-      session: sessionObj,
-      expiry: nowMs + SESSION_CACHE_TTL_MS,
-    });
+    setSessionMemoryCache(token, sessionObj, nowMs + SESSION_CACHE_TTL_MS);
 
     return sessionObj;
   } catch (err) {

@@ -1,7 +1,7 @@
 "use server";
 
 import prisma from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { getSession, clearSessionMemoryCache } from "@/lib/auth";
 import { hasPermission } from "@/lib/permissions";
 import { writeAuditLog } from "@/lib/audit";
 import { userSchema, type UserInput } from "./schema";
@@ -84,6 +84,7 @@ export async function updateUserAction(id: string, data: UserInput): Promise<Act
       details: { role: roleName },
     });
 
+    clearSessionMemoryCache();
     revalidatePath("/admin/users");
     return { success: true };
   } catch (err: unknown) {
@@ -110,6 +111,7 @@ export async function toggleUserStatusAction(id: string, isActive: boolean): Pro
       resourceId: id,
     });
 
+    clearSessionMemoryCache();
     revalidatePath("/admin/users");
     return { success: true };
   } catch (err: unknown) {

@@ -36,32 +36,38 @@ function isCloudflareEdge(): boolean {
   return false;
 }
 
+export interface ProcessedImageResult {
+  buffer: Buffer;
+  outputExt: string;
+  outputMime: string;
+  convertedToWebp: boolean;
+}
+
 /**
- * Memproses gambar: resize ke maxWidth, konversi ke WebP.
- *
- * Di edge/production: mengembalikan buffer asli tanpa modifikasi.
- * Di development: menggunakan sharp jika tersedia.
- *
- * @param buffer   - Buffer gambar input
- * @param options  - Opsi resize & kualitas
- * @returns Buffer hasil pemrosesan (atau buffer asli jika di edge)
+ * Memproses gambar secara atomik (tanpa shared mutable state antar request):
+ * resize ke maxWidth dan konversi ke WebP di Node.js jika `sharp` tersedia.
+ * Di Cloudflare Workers / edge: mengembalikan buffer, ekstensi, dan MIME asli.
  */
-let lastImageConvertedToWebp = false;
-
-export async function processImage(
+export async function processImageWithMeta(
   buffer: Buffer,
+  originalMime: string,
+  originalExt: string,
   options: ProcessImageOptions = {}
-): Promise<Buffer> {
-  lastImageConvertedToWebp = false;
-
-  // Di edge runtime, bypass sharp sepenuhnya
-  if (isCloudflareEdge()) {
-    return buffer;
+): Promise<ProcessedImageResult> {
+  if (
+    isCloudflareEdge() ||
+    !originalMime.startsWith("image/") ||
+    originalMime === "image/svg+xml"
+  ) {
+    return {
+      buffer,
+      outputExt: originalExt,
+      outputMime: originalMime,
+      convertedToWebp: false,
+    };
   }
 
-  // Di Node.js (development), coba gunakan sharp
   try {
-    // Dynamic import: bundler edge tidak akan follow import ini
     const sharpModule = await import("sharp");
     const sharp = sharpModule.default;
 
@@ -75,14 +81,28 @@ export async function processImage(
       .webp({ quality: options.quality ?? 85 })
       .toBuffer();
 
-    lastImageConvertedToWebp = true;
-    return webpBuffer;
+    return {
+      buffer: webpBuffer,
+      outputExt: ".webp",
+      outputMime: "image/webp",
+      convertedToWebp: true,
+    };
   } catch {
-    // sharp tidak tersedia (belum diinstall atau tidak kompatibel)
-    // Kembalikan buffer asli sebagai fallback aman
-    lastImageConvertedToWebp = false;
-    return buffer;
+    return {
+      buffer,
+      outputExt: originalExt,
+      outputMime: originalMime,
+      convertedToWebp: false,
+    };
   }
+}
+
+export async function processImage(
+  buffer: Buffer,
+  options: ProcessImageOptions = {}
+): Promise<Buffer> {
+  const result = await processImageWithMeta(buffer, "image/jpeg", ".jpg", options);
+  return result.buffer;
 }
 
 /**
@@ -127,10 +147,10 @@ export function isImageBuffer(buffer: Buffer): boolean {
  */
 export function getOutputExtension(
   originalMime: string,
-  originalExt: string
+  originalExt: string,
+  convertedToWebp = false
 ): string {
-  if (isCloudflareEdge() || !lastImageConvertedToWebp) {
-    // Pertahankan ekstensi asli jika tidak dikonversi oleh sharp
+  if (isCloudflareEdge() || !convertedToWebp) {
     return originalExt;
   }
   if (originalMime.startsWith("image/") && originalMime !== "image/svg+xml") {
@@ -142,8 +162,8 @@ export function getOutputExtension(
 /**
  * Tentukan MIME type output yang tepat berdasarkan environment.
  */
-export function getOutputMimeType(originalMime: string): string {
-  if (isCloudflareEdge() || !lastImageConvertedToWebp) {
+export function getOutputMimeType(originalMime: string, convertedToWebp = false): string {
+  if (isCloudflareEdge() || !convertedToWebp) {
     return originalMime;
   }
   if (originalMime.startsWith("image/") && originalMime !== "image/svg+xml") {

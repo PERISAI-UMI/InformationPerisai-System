@@ -543,16 +543,17 @@ function KadepCarouselSection({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [trackOffset, setTrackOffset] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const touchStartX = useRef<number | null>(null);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Hitung offset agar kartu aktif tepat berada di tengah kontainer
   const updateOffset = useCallback(() => {
-    if (!containerRef.current) return;
-    const targetCard = cardRefs.current[currentIndex];
+    if (!containerRef.current || N === 0) return;
+    const safeIdx = Math.min(currentIndex, N - 1);
+    const targetCard = cardRefs.current[safeIdx];
     if (!targetCard) return;
 
     const containerWidth = containerRef.current.clientWidth;
@@ -561,25 +562,24 @@ function KadepCarouselSection({
 
     const newOffset = containerWidth / 2 - (cardLeft + cardWidth / 2);
     setTrackOffset(newOffset);
-  }, [currentIndex]);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  }, [currentIndex, N]);
 
   useEffect(() => {
     updateOffset();
-  }, [updateOffset, isMounted]);
+  }, [updateOffset]);
 
   useEffect(() => {
     const handleResize = () => updateOffset();
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    };
   }, [updateOffset]);
 
-  // Timer auto-scroll (berputar halus tiap 3.2 detik, loop kembali ke awal secara otomatis)
+  // Timer auto-scroll (hanya aktif jika jumlah item > 1 untuk mencegah NaN % 0)
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || N <= 1) return;
 
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % N);
@@ -590,18 +590,25 @@ function KadepCarouselSection({
 
   // Looping navigasi: jika sudah di akhir (N - 1), kembali lagi ke awal (0)
   const prevSlide = () => {
+    if (N <= 1) return;
     setCurrentIndex((prev) => (prev === 0 ? N - 1 : prev - 1));
   };
 
   const nextSlide = () => {
+    if (N <= 1) return;
     setCurrentIndex((prev) => (prev + 1) % N);
   };
 
   const goToSlide = (dotIndex: number) => {
+    if (N === 0) return;
     setCurrentIndex(dotIndex);
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
     setIsPaused(true);
     touchStartX.current = e.touches[0].clientX;
   };
@@ -616,7 +623,8 @@ function KadepCarouselSection({
       }
     }
     touchStartX.current = null;
-    setTimeout(() => setIsPaused(false), 2000);
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = setTimeout(() => setIsPaused(false), 2000);
   };
 
   return (
@@ -757,15 +765,16 @@ function StafAhliCarouselSection({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [trackOffset, setTrackOffset] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const touchStartX = useRef<number | null>(null);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const updateOffset = useCallback(() => {
-    if (!containerRef.current) return;
-    const targetCard = cardRefs.current[currentIndex];
+    if (!containerRef.current || N === 0) return;
+    const safeIdx = Math.min(currentIndex, N - 1);
+    const targetCard = cardRefs.current[safeIdx];
     if (!targetCard) return;
 
     const containerWidth = containerRef.current.clientWidth;
@@ -774,25 +783,24 @@ function StafAhliCarouselSection({
 
     const newOffset = containerWidth / 2 - (cardLeft + cardWidth / 2);
     setTrackOffset(newOffset);
-  }, [currentIndex]);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  }, [currentIndex, N]);
 
   useEffect(() => {
     updateOffset();
-  }, [updateOffset, isMounted]);
+  }, [updateOffset]);
 
   useEffect(() => {
     const handleResize = () => updateOffset();
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    };
   }, [updateOffset]);
 
-  // Auto-scroll interval 3.2 detik, loop kembali ke awal
+  // Auto-scroll interval 3.2 detik (hanya aktif jika jumlah item > 1 untuk mencegah NaN % 0)
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || N <= 1) return;
 
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % N);
@@ -802,18 +810,25 @@ function StafAhliCarouselSection({
   }, [isPaused, N]);
 
   const prevSlide = () => {
+    if (N <= 1) return;
     setCurrentIndex((prev) => (prev === 0 ? N - 1 : prev - 1));
   };
 
   const nextSlide = () => {
+    if (N <= 1) return;
     setCurrentIndex((prev) => (prev + 1) % N);
   };
 
   const goToSlide = (dotIndex: number) => {
+    if (N === 0) return;
     setCurrentIndex(dotIndex);
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
     setIsPaused(true);
     touchStartX.current = e.touches[0].clientX;
   };
@@ -828,7 +843,8 @@ function StafAhliCarouselSection({
       }
     }
     touchStartX.current = null;
-    setTimeout(() => setIsPaused(false), 2000);
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = setTimeout(() => setIsPaused(false), 2000);
   };
 
   return (

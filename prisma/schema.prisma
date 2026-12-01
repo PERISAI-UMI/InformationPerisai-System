@@ -58,6 +58,7 @@ model MDepartemen {
   berita           TBerita[]
   kompetisi        TKompetisi[]
 
+  @@index([isActive, urutan])
   @@map("M_Departemen")
 }
 
@@ -92,6 +93,7 @@ model MPeriode {
   proker           TProker[]
   keuangan         TKeuangan[]
 
+  @@index([isActive])
   @@map("M_Periode")
 }
 
@@ -123,6 +125,7 @@ model MPembina {
   createdAt   Int      @default(dbgenerated("(unixepoch())")) @map("created_at")
   updatedAt   Int      @default(dbgenerated("(unixepoch())")) @map("updated_at")
 
+  @@index([isActive, urutan])
   @@map("M_Pembina")
 }
 
@@ -193,6 +196,8 @@ model TSesi {
 
   akun      MAkun    @relation(fields: [idAkun], references: [idAkun], onDelete: Cascade)
 
+  @@index([idAkun])
+  @@index([expiresAt])
   @@map("T_Sesi")
 }
 
@@ -218,6 +223,9 @@ model TKepengurusan {
   departemen     MDepartemen? @relation(fields: [idDepartemen], references: [idDepartemen], onDelete: SetNull)
 
   @@unique([idPeriode, idPerisai, idJabatan])
+  @@index([idPeriode, status, urutan])
+  @@index([idPerisai, status])
+  @@index([idDepartemen, status])
   @@map("T_Kepengurusan")
 }
 
@@ -243,6 +251,8 @@ model TProker {
   periode               MPeriode     @relation(fields: [idPeriode], references: [idPeriode], onDelete: Cascade)
   penanggungJawab       MAnggota?    @relation("ProkerPenanggungJawab", fields: [penanggungJawabId], references: [idPerisai], onDelete: SetNull)
 
+  @@index([status, urutan])
+  @@index([idDepartemen, status])
   @@map("T_Proker")
 }
 
@@ -272,6 +282,9 @@ model TBerita {
   departemen      MDepartemen? @relation(fields: [idDepartemen], references: [idDepartemen], onDelete: SetNull)
   penulis         MAnggota?    @relation("BeritaPenulis", fields: [penulisId], references: [idPerisai], onDelete: SetNull)
 
+  @@index([status, isFeatured, tanggalPublish])
+  @@index([status, kategori, tanggalPublish])
+  @@index([createdAt])
   @@map("T_Berita")
 }
 
@@ -300,6 +313,8 @@ model TKompetisi {
 
   departemen          MDepartemen? @relation(fields: [idDepartemen], references: [idDepartemen], onDelete: SetNull)
 
+  @@index([status, deadlinePendaftaran])
+  @@index([status, tipe])
   @@map("T_Kompetisi")
 }
 
@@ -376,6 +391,8 @@ model TPesanMasuk {
   ipAddress     String? @map("ip_address")
   createdAt     Int     @default(dbgenerated("(unixepoch())")) @map("created_at")
 
+  @@index([isRead, createdAt])
+  @@index([createdAt])
   @@map("T_Pesan_Masuk")
 }
 
@@ -401,6 +418,8 @@ model TAuditLog {
   userAgent String? @map("user_agent")
   createdAt Int     @default(dbgenerated("(unixepoch())")) @map("created_at")
 
+  @@index([createdAt])
+  @@index([idAkun, createdAt])
   @@map("T_Audit_Log")
 }
 
