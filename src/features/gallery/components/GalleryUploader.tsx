@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 
@@ -8,6 +8,7 @@ import { toast } from "@/components/ui/Toast";
 
 export function GalleryUploader() {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string>("");
 
@@ -44,6 +45,9 @@ export function GalleryUploader() {
 
     setIsUploading(false);
     setUploadProgress("");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
 
     if (completed > 0) {
       toast.success(`${completed} berkas foto berhasil diunggah ke galeri.`);
@@ -69,8 +73,9 @@ export function GalleryUploader() {
           Pilih satu atau beberapa berkas foto/gambar untuk ditambahkan ke galeri media UKM PERISAI UMI.
         </p>
 
-        <label className="cursor-pointer mt-2">
+        <div className="mt-2">
           <input
+            ref={fileInputRef}
             type="file"
             multiple
             accept="image/*"
@@ -83,6 +88,7 @@ export function GalleryUploader() {
             variant="primary"
             size="md"
             isLoading={isUploading}
+            onClick={() => fileInputRef.current?.click()}
             className="whitespace-nowrap px-5 gap-2 shadow-md"
           >
             {!isUploading && (
@@ -92,7 +98,7 @@ export function GalleryUploader() {
             )}
             <span>{isUploading ? uploadProgress : "Pilih Berkas dari Komputer"}</span>
           </Button>
-        </label>
+        </div>
       </div>
     </div>
   );

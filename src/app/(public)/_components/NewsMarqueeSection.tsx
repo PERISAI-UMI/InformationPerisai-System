@@ -27,7 +27,24 @@ export function NewsMarqueeSection({ newsMarqueeItems }: NewsMarqueeSectionProps
           Perisai News
         </h2>
 
-        {/* Marquee Ticker Loop ke Kiri dengan Card Ringkas */}
+        {/* Marquee Ticker Loop ke Kiri dengan Card Ringkas atau Empty State */}
+        {newsMarqueeItems.length === 0 ? (
+          <div className="mx-auto max-w-2xl px-4">
+            <div className="rounded-3xl border border-dashed border-[#FFB22C]/30 bg-[#202026]/70 p-10 sm:p-12 text-center shadow-xl">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#FFB22C]/30 bg-[#FFB22C]/10 text-[#FFB22C]">
+                <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                </svg>
+              </div>
+              <h3 className="text-lg sm:text-xl font-bold text-white">
+                Belum Ada Berita &amp; Kegiatan
+              </h3>
+              <p className="mt-2 text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                Belum ada artikel atau kabar kegiatan terbaru yang dipublikasikan saat ini.
+              </p>
+            </div>
+          </div>
+        ) : (
         <div className="relative w-full overflow-hidden py-4">
           {/* Gradien fade samping kiri & kanan */}
           <div
@@ -112,6 +129,7 @@ export function NewsMarqueeSection({ newsMarqueeItems }: NewsMarqueeSectionProps
             ))}
           </div>
         </div>
+        )}
 
         {/* Caption & Tombol di Bawah Perisai News */}
         <div className="mx-auto max-w-4xl space-y-4 px-4 text-center sm:px-8">

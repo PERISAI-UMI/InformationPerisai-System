@@ -4,7 +4,8 @@ import { getPublicActiveMembers } from "@/features/members/queries.public";
 import { getPublicDepartments } from "@/features/departments/queries.public";
 import { getPublicWorkPrograms } from "@/features/work-programs/queries.public";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Sumber Daya & Fungsionaris — UKM PERISAI UMI",

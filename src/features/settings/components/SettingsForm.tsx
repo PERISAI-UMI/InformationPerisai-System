@@ -468,9 +468,9 @@ export function SettingsForm({
         </div>
       )}
 
-      {/* Sticky Bottom Action Bar */}
+      {/* Bottom Action Bar (Statis di bagian paling bawah) */}
       {canUpdate && (
-        <div className="sticky bottom-4 z-10 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-white/15 bg-[#1b1b22]/95 backdrop-blur-md shadow-2xl">
+        <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border border-white/15 bg-[#1b1b22] shadow-lg">
           <p className="text-xs text-zinc-400 text-center sm:text-left">
             Semua perubahan konfigurasi langsung diterapkan secara instan ke halaman publik.
           </p>

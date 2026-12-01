@@ -31,8 +31,31 @@ const globalForStorage = globalThis as unknown as {
   storageDrivers?: Record<string, StorageDriver>;
 };
 
+function hasCloudStorageCredentials(): boolean {
+  const accessKeyId =
+    process.env.R2_ACCESS_KEY_ID ||
+    process.env.S3_ACCESS_KEY_ID ||
+    process.env.AWS_ACCESS_KEY_ID ||
+    "";
+  const secretAccessKey =
+    process.env.R2_SECRET_ACCESS_KEY ||
+    process.env.S3_SECRET_ACCESS_KEY ||
+    process.env.AWS_SECRET_ACCESS_KEY ||
+    "";
+  const bucket =
+    process.env.R2_BUCKET ||
+    process.env.R2_BUCKET_NAME ||
+    process.env.S3_BUCKET ||
+    "";
+  return Boolean(accessKeyId && secretAccessKey && bucket);
+}
+
 export function getStorageDriver(): StorageDriver {
-  const driver = (process.env.STORAGE_DRIVER || "r2").toLowerCase();
+  const requestedDriver = (process.env.STORAGE_DRIVER || "").toLowerCase();
+  const useLocal =
+    !isEdgeRuntime() &&
+    (requestedDriver === "local" || !hasCloudStorageCredentials());
+  const driver = useLocal ? "local" : requestedDriver || "r2";
 
   if (!globalForStorage.storageDrivers) {
     globalForStorage.storageDrivers = {};
@@ -43,8 +66,7 @@ export function getStorageDriver(): StorageDriver {
   }
 
   let instance: StorageDriver;
-  // Di edge runtime, local filesystem tidak tersedia — paksa ke S3/R2
-  if (driver === "local" && !isEdgeRuntime()) {
+  if (useLocal) {
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { LocalStorageDriver } = require("./local");

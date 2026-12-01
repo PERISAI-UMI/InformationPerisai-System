@@ -16,6 +16,7 @@ export async function getAdminDepartments() {
     slug: d.slug,
     code: d.singkatan,
     description: d.deskripsiSingkat || d.tupoksiUtama || "",
+    logoUrl: d.fotoGrup || null,
     orderIndex: d.urutan,
     isActive: Boolean(d.isActive),
     _count: {
@@ -39,6 +40,7 @@ export async function getAdminDepartmentById(id: string) {
     slug: d.slug,
     code: d.singkatan,
     description: d.deskripsiSingkat || d.tupoksiUtama || "",
+    logoUrl: d.fotoGrup || null,
     orderIndex: d.urutan,
     isActive: Boolean(d.isActive),
     profile: {

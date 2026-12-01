@@ -16,7 +16,8 @@ import { NewsMarqueeSection, MarqueeItem } from "./_components/NewsMarqueeSectio
 import { OpportunitiesMarqueeSection, OpportunityMarqueeItem } from "./_components/OpportunitiesMarqueeSection";
 import { PerisaiStoreSection } from "./_components/PerisaiStoreSection";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function HomePage() {
   const [postsData, workPrograms, statistics, activeMembers, opportunitiesData, publicSettings] = await Promise.all([
@@ -42,57 +43,7 @@ export default async function HomePage() {
   const alumniEra = publicSettings.stat_alumni_era_label || "2014 – Sekarang";
   const activePeriodLabel = publicSettings.stat_active_period_label || "Periode 2026/2027";
 
-  const featuredProker = workPrograms[0] || {
-    id: "proker-fgd",
-    name: "Focus Group Discussion",
-    slug: "focus-group-discussion",
-    summary: "",
-    status: "published",
-    coverImageUrl: null,
-  };
-
-  const prokerDescription =
-    (featuredProker as { description?: string }).description ||
-    "Halo, Rekan-rekan Mahasiswa!\nAntara nilai akademik dan ketajaman logika, mana yang sebenarnya menentukan kualitas seorang mahasiswa? Apakah IPK tinggi sudah pasti menjamin kemampuan berpikir kritis?\n\nYuk, kita kupas tuntas dalam Focus Group Discussion (FGD) bersama narasumber ahli, dengan tema:\n\"IPK Tinggi vs Kemampuan Berpikir Kritis: Mana yang Lebih Merepresentasikan Mahasiswa Berkualitas?\"";
-
-  const defaultNews: MarqueeItem[] = [
-    {
-      href: "/activity/perisai-humanity-konservasi-pesisir-mangrove",
-      title: "PERISAI HUMANITY",
-      caption: "Aksi Restorasi Sabuk Hijau & Konservasi Pesisir Maros - Makassar",
-      tag: "Pengabdian",
-      date: "Pengabdian",
-    },
-    {
-      href: "/activity/delegasi-perisai-raih-medali-emas-lktin-2025",
-      title: "PRESTASI EMAS PERISAI",
-      caption: "Delegasi Peneliti Muda UMI Raih Medali Emas LKTIN Nasional 2025",
-      tag: "Prestasi",
-      date: "Juara 1 Nasional",
-    },
-    {
-      href: "/activity/kolaborasi-riset-multidisiplin-biosensor-2025",
-      title: "INOVASI BIOSENSOR UMI",
-      caption: "Riset Multidisiplin Prototipe Sensor Diagnostik Terjangkau",
-      tag: "Riset",
-      date: "Riset FTI & FK",
-    },
-    {
-      href: "/activity/bootcamp-penulisan-proposal-riset-kti-2025",
-      title: "BOOTCAMP KARYA TULIS",
-      caption: "Pelatihan Penulisan Proposal & Metodologi KTI Saintifik 2025",
-      tag: "Pelatihan",
-      date: "Klinik KTI",
-    },
-    {
-      href: "/activity/kunjungan-studi-benchmarking-brida-sulsel",
-      title: "BENCHMARKING BRIDA",
-      caption: "Kunjungan Studi Saintifik & Hilirisasi Riset Daerah Sulsel",
-      tag: "Kolaborasi",
-      date: "Studi Ekskursi",
-    },
-  ];
-
+  // Berita 100% dari database (tanpa data dummy jika kosong)
   const dbNewsItems: MarqueeItem[] = postsData.items.map((p) => ({
     href: `/activity/${p.slug}`,
     title: p.title,
@@ -101,62 +52,18 @@ export default async function HomePage() {
     date: p.publishedAt ? formatDateIndonesian(p.publishedAt) : "Terbaru",
   }));
 
-  // Gunakan data asli dari DB jika tersedia; fallback ke defaultNews hanya jika DB kosong
-  const rawNewsBase = dbNewsItems.length > 0 ? dbNewsItems : defaultNews;
-  const newsBaseList: MarqueeItem[] =
-    rawNewsBase.length < 4 ? [...rawNewsBase, ...rawNewsBase] : rawNewsBase;
+  const newsMarqueeItems: MarqueeItem[] =
+    dbNewsItems.length === 0
+      ? []
+      : (() => {
+          const repeatHalf = Math.max(1, Math.ceil(6 / dbNewsItems.length));
+          const halfTrack = Array.from({ length: repeatHalf }, () => dbNewsItems).flat();
+          return [...halfTrack, ...halfTrack];
+        })();
 
-  // Replikasi 2x (cukup untuk animasi translateX 0% -> -50% tanpa membengkakkan HTML/RSC)
-  const newsMarqueeItems = [
-    ...newsBaseList,
-    ...newsBaseList,
-  ];
-
-  const defaultOpportunities: OpportunityMarqueeItem[] = [
-    {
-      href: "/competition/pkm-8-bidang-kemendikbudristek-2025",
-      title: "PKM 8 BIDANG 2025",
-      caption: "Pendanaan Riset & Inovasi Belmawa Kemendikbudristek",
-      tag: "KEMENDIKBUD",
-      date: "Sisa 24 Hari",
-      organizer: "Ditjen Diktiristek",
-    },
-    {
-      href: "/competition/pimnas-38-pekan-ilmiah-nasional-2025",
-      title: "PIMNAS 38",
-      caption: "Pekan Ilmiah Mahasiswa Nasional Tingkat Perguruan Tinggi",
-      tag: "NASIONAL",
-      date: "Sisa 45 Hari",
-      organizer: "Puspresnas Kemdikbud",
-    },
-    {
-      href: "/competition/perisai-national-research-fair-lktin-2025",
-      title: "PERISAI RESEARCH FAIR",
-      caption: "Lomba Karya Tulis Ilmiah Nasional & Expo Inovasi UMI 2025",
-      tag: "KARYA TULIS",
-      date: "Sisa 18 Hari",
-      organizer: "UKM PERISAI UMI",
-    },
-    {
-      href: "/competition/innovillage-2025-social-project-telkom",
-      title: "INNOVILLAGE 2025",
-      caption: "Kompetisi Social Project & Digital Village Solution Telkom",
-      tag: "INOVASI",
-      date: "Sisa 12 Hari",
-      organizer: "Telkom Indonesia",
-    },
-    {
-      href: "/competition/djarum-beasiswa-plus-2025",
-      title: "DJARUM BEASISWA PLUS",
-      caption: "Beasiswa Kepemimpinan & Academic Development Program",
-      tag: "BEASISWA",
-      date: "Sisa 8 Hari",
-      organizer: "Djarum Foundation",
-    },
-  ];
-
+  // Peluang & Lomba 100% dari database (tanpa data dummy jika kosong)
   const dbOpportunityItems: OpportunityMarqueeItem[] = opportunitiesData.items
-    .slice(0, 6)
+    .slice(0, 12)
     .map((op) => ({
       href: `/competition/${op.slug}`,
       title: op.title,
@@ -166,15 +73,14 @@ export default async function HomePage() {
       organizer: op.organizer || "PERISAI UMI",
     }));
 
-  // Gunakan data asli dari DB jika tersedia; fallback ke defaultOpportunities hanya jika DB kosong
-  const rawOppBase = dbOpportunityItems.length > 0 ? dbOpportunityItems : defaultOpportunities;
-  const opportunityBaseList: OpportunityMarqueeItem[] =
-    rawOppBase.length < 4 ? [...rawOppBase, ...rawOppBase] : rawOppBase;
-
-  const opportunityMarqueeItems = [
-    ...opportunityBaseList,
-    ...opportunityBaseList,
-  ];
+  const opportunityMarqueeItems: OpportunityMarqueeItem[] =
+    dbOpportunityItems.length === 0
+      ? []
+      : (() => {
+          const repeatHalf = Math.max(1, Math.ceil(6 / dbOpportunityItems.length));
+          const halfTrack = Array.from({ length: repeatHalf }, () => dbOpportunityItems).flat();
+          return [...halfTrack, ...halfTrack];
+        })();
 
   return (
     <div
@@ -276,12 +182,8 @@ export default async function HomePage() {
       {/* Garis: Video -> Program Kerja */}
       <Connector paths={["M640 0 C 640 120, 500 80, 500 200"]} />
 
-      {/* 3. PROGRAM KERJA UNGGULAN */}
-      <FocusProgramSection
-        programs={workPrograms}
-        featuredProker={featuredProker}
-        prokerDescription={prokerDescription}
-      />
+      {/* 3. PROGRAM KERJA UNGGULAN (100% dari database) */}
+      <FocusProgramSection programs={workPrograms} />
 
       {/* Garis: Program -> Statistik */}
       <Connector paths={["M200 0 C 200 130, 500 70, 500 200"]} />
@@ -304,7 +206,7 @@ export default async function HomePage() {
         <Sparkle className="left-[50%] top-[45%] -translate-x-1/2" size={30} delay={0.4} />
       </Connector>
 
-      {/* 5. PERISAI NEWS */}
+      {/* 5. PERISAI NEWS (100% dari database) */}
       <NewsMarqueeSection newsMarqueeItems={newsMarqueeItems} />
 
       {/* Garis: News -> Info Lomba */}
@@ -317,7 +219,7 @@ export default async function HomePage() {
         <Sparkle className="left-[50%] top-[45%] -translate-x-1/2" size={30} delay={0.5} />
       </Connector>
 
-      {/* 6. INFO LOMBA & KOMPETISI */}
+      {/* 6. INFO LOMBA & KOMPETISI (100% dari database) */}
       <OpportunitiesMarqueeSection opportunityMarqueeItems={opportunityMarqueeItems} />
 
       {/* Garis: Info Lomba -> Perisai Store */}

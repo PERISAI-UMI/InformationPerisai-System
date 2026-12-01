@@ -30,7 +30,24 @@ export function OpportunitiesMarqueeSection({
           Info Lomba
         </h2>
 
-        {/* Marquee Ticker Loop ke Kiri dengan Card Default Obsidian */}
+        {/* Marquee Ticker Loop ke Kiri dengan Card Default Obsidian atau Empty State */}
+        {opportunityMarqueeItems.length === 0 ? (
+          <div className="mx-auto max-w-2xl px-4">
+            <div className="rounded-3xl border border-dashed border-[#FFB22C]/30 bg-[#202026]/70 p-10 sm:p-12 text-center shadow-xl">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#FFB22C]/30 bg-[#FFB22C]/10 text-[#FFB22C]">
+                <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                </svg>
+              </div>
+              <h3 className="text-lg sm:text-xl font-bold text-white">
+                Belum Ada Info Lomba &amp; Peluang
+              </h3>
+              <p className="mt-2 text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                Belum ada informasi kompetisi, hibah riset, atau beasiswa yang tersedia saat ini.
+              </p>
+            </div>
+          </div>
+        ) : (
         <div className="relative w-full overflow-hidden py-4">
           {/* Gradien fade samping kiri & kanan */}
           <div
@@ -115,6 +132,7 @@ export function OpportunitiesMarqueeSection({
             ))}
           </div>
         </div>
+        )}
 
         {/* Caption & Tombol di Bawah Info Lomba */}
         <div className="mx-auto max-w-4xl space-y-4 px-4 text-center sm:px-8">

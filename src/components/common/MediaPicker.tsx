@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { toast } from "@/components/ui/Toast";
 
 export interface MediaPickerProps {
   value?: string;
@@ -12,6 +13,7 @@ export interface MediaPickerProps {
 
 export function MediaPicker({ value, onChange, label }: MediaPickerProps) {
   const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -27,13 +29,20 @@ export function MediaPicker({ value, onChange, label }: MediaPickerProps) {
         body: formData,
       });
       const data = await res.json();
-      if (data.url) {
+      if (res.ok && data.url) {
         onChange(data.url);
+        toast.success("Foto berhasil diunggah!");
+      } else {
+        toast.error(data.error || "Gagal mengunggah foto.");
       }
     } catch (err) {
       console.error("Gagal mengunggah media:", err);
+      toast.error("Terjadi kesalahan jaringan saat mengunggah foto.");
     } finally {
       setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     }
   };
 
@@ -54,8 +63,9 @@ export function MediaPicker({ value, onChange, label }: MediaPickerProps) {
             className="w-full"
           />
         </div>
-        <label className="shrink-0 cursor-pointer">
+        <div className="shrink-0">
           <input
+            ref={fileInputRef}
             type="file"
             accept="image/*"
             className="hidden"
@@ -67,6 +77,7 @@ export function MediaPicker({ value, onChange, label }: MediaPickerProps) {
             variant="outline"
             size="md"
             isLoading={isUploading}
+            onClick={() => fileInputRef.current?.click()}
             className="h-[42px] px-4 whitespace-nowrap gap-1.5 text-xs font-bold border-white/15 bg-white/5 hover:border-[#FFB22C] hover:text-[#FFB22C] hover:bg-[#FFB22C]/10 transition-all shadow-sm shrink-0"
           >
             {!isUploading && (
@@ -81,7 +92,7 @@ export function MediaPicker({ value, onChange, label }: MediaPickerProps) {
             )}
             <span>{isUploading ? "Mengunggah..." : "Unggah"}</span>
           </Button>
-        </label>
+        </div>
       </div>
 
       {value && (

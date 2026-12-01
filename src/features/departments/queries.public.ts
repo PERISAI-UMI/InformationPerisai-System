@@ -45,7 +45,11 @@ export const getPublicDepartments = cache(async function getPublicDepartments():
         isActive: true,
         urutan: true,
         proker: {
-          where: { status: "published" },
+          where: {
+            status: {
+              notIn: ["cancelled", "CANCELLED", "dibatalkan", "draft", "DRAFT"],
+            },
+          },
           select: { idProker: true, namaProker: true },
         },
         kepengurusan: {
@@ -115,7 +119,11 @@ export const getPublicDepartmentBySlug = cache(async function getPublicDepartmen
           orderBy: { urutan: "asc" },
         },
         proker: {
-          where: { status: "published" },
+          where: {
+            status: {
+              notIn: ["cancelled", "CANCELLED", "dibatalkan", "draft", "DRAFT"],
+            },
+          },
           select: {
             idProker: true,
             namaProker: true,

@@ -28,20 +28,111 @@ export interface FocusProgramItem {
 
 interface FocusProgramSectionProps {
   programs?: FocusProgramItem[];
-  featuredProker: FocusProgramItem;
-  prokerDescription: string;
+  featuredProker?: FocusProgramItem | null;
+  prokerDescription?: string;
 }
 
 export function FocusProgramSection({
   programs = [],
   featuredProker,
-  prokerDescription,
+  prokerDescription = "",
 }: FocusProgramSectionProps) {
-  const list = programs.length > 0 ? programs : [featuredProker];
+  const list = programs.length > 0 ? programs : featuredProker ? [featuredProker] : [];
   const [activeIndex, setActiveIndex] = useState(0);
 
+  if (list.length === 0) {
+    return (
+      <section className="relative pb-10 pt-4 sm:pb-14">
+        <Sparkle className="left-[6%] top-24 hidden md:block" size={22} delay={0.9} />
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 xl:px-16">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            {/* Sebelah Kiri: Kotak Kartu Kosong */}
+            <div className="flex flex-col items-center justify-center lg:col-span-5">
+              <div className="relative pl-10 sm:pl-14">
+                <div className="relative w-64 sm:w-76 lg:w-80 xl:w-88">
+                  {/* Kartu-kartu belakang agar konsisten dengan desain utama */}
+                  {[36, 24, 12].map((offset, i) => (
+                    <div
+                      key={offset}
+                      aria-hidden
+                      className="absolute inset-y-0 w-full rounded-2xl border-2"
+                      style={{
+                        left: `-${offset}px`,
+                        borderColor: `${GOLD}55`,
+                        background: "#202026",
+                        opacity: 0.4 + i * 0.2,
+                      }}
+                    />
+                  ))}
+
+                  {/* Kartu utama (Empty State) */}
+                  <div
+                    className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border-[2px] border-dashed p-6 sm:p-7 shadow-2xl flex flex-col items-center justify-center text-center bg-gradient-to-br from-[#292931] via-[#202026] to-[#161619]"
+                    style={{ borderColor: `${GOLD}88` }}
+                  >
+                    <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[#FFB22C]/10 blur-2xl" />
+                    <div className="pointer-events-none absolute -left-12 -bottom-12 h-36 w-36 rounded-full bg-[#FFA000]/5 blur-2xl" />
+
+                    <div className="relative z-10 flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl border border-[#FFB22C]/35 bg-[#FFB22C]/10 text-[#FFB22C] mb-4 shadow-inner">
+                      <svg className="h-8 w-8 sm:h-9 sm:w-9" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                      </svg>
+                    </div>
+                    <h4 className="relative z-10 text-base sm:text-lg font-extrabold text-white">
+                      Belum Ada Program Kerja
+                    </h4>
+                    <p className="relative z-10 mt-2 text-xs text-zinc-400 leading-relaxed max-w-[220px]">
+                      Agenda program kerja periode berjalan akan segera ditampilkan di sini.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Sebelah Kanan: Tulisan Program Kerja Kami & Keterangan */}
+            <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#FFB22C]/40 bg-[#FFB22C]/10 px-4 py-1 text-xs font-bold uppercase tracking-widest text-[#FFB22C]">
+                <span>✦</span>
+                <span>PROGRAM &amp; AGENDA</span>
+                <span>✦</span>
+              </div>
+
+              <h2 className="text-4xl font-black sm:text-5xl lg:text-6xl tracking-tight leading-tight" style={{ color: GOLD }}>
+                Program Kerja Kami
+              </h2>
+
+              <p className="text-sm sm:text-base lg:text-lg leading-relaxed text-zinc-200 max-w-2xl mx-auto lg:mx-0">
+                UKM Perisai (Pusat Pengembangan Riset Mahasiswa) memiliki berbagai program kerja
+                sebagai penunjang mahasiswa inovatif dalam riset, kepenulisan karya ilmiah, dan pengembangan teknologi.
+              </p>
+
+              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-xl mx-auto lg:mx-0">
+                Saat ini daftar program kerja periode berjalan belum terdaftar atau sedang dalam tahap pembaruan oleh pengurus UKM PERISAI UMI.
+              </p>
+
+              <div className="pt-2">
+                <Link
+                  href="/tentang/sumber-daya#proker"
+                  className="inline-flex items-center gap-2 rounded-full border px-7 py-3 text-xs sm:text-sm font-bold shadow-lg transition hover:scale-105 hover:brightness-110"
+                  style={{
+                    borderColor: GOLD,
+                    color: GOLD,
+                    background: "rgba(27, 27, 31, 0.85)",
+                  }}
+                >
+                  <span>Lihat Departemen &amp; Struktur</span>
+                  <span>→</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const safeIndex = activeIndex >= list.length ? 0 : activeIndex;
-  const currentProker = list[safeIndex] || featuredProker;
+  const currentProker = list[safeIndex];
   const currentDescription =
     currentProker.description ||
     currentProker.summary ||

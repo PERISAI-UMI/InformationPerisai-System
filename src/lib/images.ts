@@ -46,10 +46,14 @@ function isCloudflareEdge(): boolean {
  * @param options  - Opsi resize & kualitas
  * @returns Buffer hasil pemrosesan (atau buffer asli jika di edge)
  */
+let lastImageConvertedToWebp = false;
+
 export async function processImage(
   buffer: Buffer,
   options: ProcessImageOptions = {}
 ): Promise<Buffer> {
+  lastImageConvertedToWebp = false;
+
   // Di edge runtime, bypass sharp sepenuhnya
   if (isCloudflareEdge()) {
     return buffer;
@@ -61,7 +65,7 @@ export async function processImage(
     const sharpModule = await import("sharp");
     const sharp = sharpModule.default;
 
-    return await sharp(buffer)
+    const webpBuffer = await sharp(buffer)
       .resize({
         width: options.maxWidth ?? 1920,
         height: options.maxHeight,
@@ -70,15 +74,13 @@ export async function processImage(
       })
       .webp({ quality: options.quality ?? 85 })
       .toBuffer();
+
+    lastImageConvertedToWebp = true;
+    return webpBuffer;
   } catch {
     // sharp tidak tersedia (belum diinstall atau tidak kompatibel)
     // Kembalikan buffer asli sebagai fallback aman
-    if (process.env.NODE_ENV === "development") {
-      console.warn(
-        "[images] sharp tidak tersedia. Gunakan `npm install sharp` untuk optimasi gambar di dev. " +
-          "File akan diunggah tanpa kompresi."
-      );
-    }
+    lastImageConvertedToWebp = false;
     return buffer;
   }
 }
@@ -127,11 +129,10 @@ export function getOutputExtension(
   originalMime: string,
   originalExt: string
 ): string {
-  if (isCloudflareEdge()) {
-    // Di edge, simpan format asli (tidak ada konversi)
+  if (isCloudflareEdge() || !lastImageConvertedToWebp) {
+    // Pertahankan ekstensi asli jika tidak dikonversi oleh sharp
     return originalExt;
   }
-  // Di Node.js dengan sharp tersedia, konversi gambar ke WebP
   if (originalMime.startsWith("image/") && originalMime !== "image/svg+xml") {
     return ".webp";
   }
@@ -142,7 +143,7 @@ export function getOutputExtension(
  * Tentukan MIME type output yang tepat berdasarkan environment.
  */
 export function getOutputMimeType(originalMime: string): string {
-  if (isCloudflareEdge()) {
+  if (isCloudflareEdge() || !lastImageConvertedToWebp) {
     return originalMime;
   }
   if (originalMime.startsWith("image/") && originalMime !== "image/svg+xml") {

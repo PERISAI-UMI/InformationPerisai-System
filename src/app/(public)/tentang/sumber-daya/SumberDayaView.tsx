@@ -1036,14 +1036,20 @@ function DepartmentModal({
           <h4 className="text-xs font-black uppercase tracking-wider text-[#FFB22C]">
             Program Kerja Unggulan
           </h4>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-300">
-            {dept.programs.map((prog, idx) => (
-              <li key={idx} className="flex items-start gap-2 bg-[#262630] p-2.5 rounded-xl border border-white/5">
-                <span className="text-[#FFB22C] font-bold mt-0.5">✓</span>
-                <span>{prog}</span>
-              </li>
-            ))}
-          </ul>
+          {dept.programs.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-white/10 bg-[#262630]/60 p-3 text-xs text-zinc-400">
+              Belum ada program kerja terdaftar untuk departemen ini.
+            </p>
+          ) : (
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-300">
+              {dept.programs.map((prog, idx) => (
+                <li key={idx} className="flex items-start gap-2 bg-[#262630] p-2.5 rounded-xl border border-white/5">
+                  <span className="text-[#FFB22C] font-bold mt-0.5">✓</span>
+                  <span>{prog}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* Footer Tombol Tutup */}
@@ -1158,11 +1164,7 @@ export function SumberDayaView({
         )
         .map((wp) => wp.name);
       const mergedPrograms =
-        deptWorkPrograms.length > 0
-          ? deptWorkPrograms
-          : d.programNames.length > 0
-          ? d.programNames
-          : preset?.programs || [];
+        deptWorkPrograms.length > 0 ? deptWorkPrograms : d.programNames;
 
       return {
         code: codeUpper,
