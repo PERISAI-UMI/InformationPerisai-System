@@ -37,6 +37,10 @@ export async function updateSettingsAction(
 
     invalidateSettingsCache();
     revalidatePath("/");
+    revalidatePath("/tentang");
+    revalidatePath("/tentang/sejarah");
+    revalidatePath("/tentang/visi-misi");
+    revalidatePath("/kontak");
     revalidatePath("/admin/settings");
     return { success: true };
   } catch (err: unknown) {

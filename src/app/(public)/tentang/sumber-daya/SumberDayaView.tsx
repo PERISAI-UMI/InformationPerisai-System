@@ -355,7 +355,7 @@ function PersonCard({
 }
 
 /* ------------------------------------------------------------------ */
-/* Data Departemen Lengkap (6 Departemen PERISAI UMI)                 */
+/* Tipe Data Departemen & Fungsionaris (100% dari Database Turso/R2)  */
 /* ------------------------------------------------------------------ */
 interface DepartmentInfo {
   code: string;
@@ -375,146 +375,19 @@ interface PersonEntry {
   socials?: SocialLink[];
 }
 
-const DEPARTMENTS_DATA: DepartmentInfo[] = [
-  {
-    code: "PENALARAN",
-    name: "PENALARAN",
-    fullName: "Departemen Penalaran dan Keilmuan",
-    tagline: "Kajian Ilmiah, Penulisan Riset & PKM",
-    desc: "Pusat inkubasi budaya berpikir kritis, metodologi penelitian kuantitatif-kualitatif, penulisan karya ilmiah bereputasi, serta pengawalan Program Kreativitas Mahasiswa (PKM).",
-    focus: [
-      "Metodologi Penelitian & Desain Analisis Data",
-      "Klinik Penulisan Naskah PKM & LKTI Lolos Didanai",
-      "Kajian Dialektika & Bedah Isu Strategis Kontemporer",
-      "Bimbingan Sitasi & Publikasi Jurnal Ilmiah Terindeks",
-    ],
-    programs: [
-      "Sekolah Riset & Karya Tulis Ilmiah (SRKTI)",
-      "Klinik Proposal PKM & Bedah Gagasan Nasional",
-      "Forum Diskusi Dialektika Penalaran Mahasiswa",
-      "Workshop Olah Data Statistik (SPSS/Python/R)",
-    ],
-  },
-  {
-    code: "RISTEK",
-    name: "RISTEK",
-    fullName: "Departemen Riset dan Teknologi",
-    tagline: "Inovasi Sains Terapan & Hilirisasi Produk Digital",
-    desc: "Membangun ekosistem riset terapan berbasis sains dan teknologi modern, rekayasa produk prototipe, inovasi perangkat lunak, serta hilirisasi karya riset mahasiswa.",
-    focus: [
-      "Riset Sains Terapan & Eksperimentasi Laboratorium",
-      "Pengembangan Web, Mobile Apps & Solusi IoT",
-      "Prototyping Produk Teknologi Tepat Guna",
-      "Inkubasi Hak Kekayaan Intelektual (HKI/Paten)",
-    ],
-    programs: [
-      "Ristek Innovation Lab & Prototyping Showcase",
-      "Coding & Artificial Intelligence Bootcamp",
-      "Pameran Gelar Produk Riset Mahasiswa UMI",
-      "Hilirisasi Prototipe Teknologi Berkelanjutan",
-    ],
-  },
-  {
-    code: "KOMPRES",
-    name: "KOMPRES",
-    fullName: "Departemen Kompetisi dan Prestasi",
-    tagline: "Scouting Delegasi & Inkubasi Juara Kompetisi",
-    desc: "Wadah pendampingan delegasi mahasiswa UMI menuju kompetisi ilmiah bergengsi tingkat regional, nasional (PIMNAS, LIDM, KIBM), hingga internasional secara terukur dan berkelanjutan.",
-    focus: [
-      "Scouting Talenta & Pemetaan Peluang Kompetisi",
-      "Bootcamp Presentasi & Simulasi Tanya-Jawab Juri",
-      "Mentorship Eksklusif Bersama Mentor Juara",
-      "Pencatatan Portofolio Rekor Prestasi Lembaga",
-    ],
-    programs: [
-      "PERISAI Champions Incubation Bootcamp",
-      "Scouting & Pendampingan Delegasi PIMNAS",
-      "Simulasi Pitching & Presentasi Ilmiah",
-      "PERISAI Award & Apresiasi Peneliti Berprestasi",
-    ],
-  },
-  {
-    code: "HUMAS",
-    name: "HUMAS",
-    fullName: "Departemen Hubungan Masyarakat",
-    tagline: "Diplomasi Lembaga & Jejaring Kemitraan Eksternal",
-    desc: "Membangun jembatan komunikasi diplomatis antara PERISAI UMI dengan birokrasi kampus, lembaga riset nasional (BRIN), industri mitra, organisasi riset antar-universitas, dan alumni.",
-    focus: [
-      "Diplomasi Kampus & Audiensi Strategis Pimpinan UMI",
-      "Jejaring Lembaga Riset Nasional & Swasta",
-      "Kemitraan Media Partner & Kolaborasi Antar-UKM",
-      "Sinergi Ikatan Alumni Peneliti PERISAI UMI",
-    ],
-    programs: [
-      "PERISAI Research Visit ke Lembaga Riset & Industri",
-      "Audiensi & Dialog Birokrasi Universitas",
-      "Silaturahmi Akbar Keluarga Alumni PERISAI",
-      "Kolaborasi Riset Kolaboratif Lintas Kampus",
-    ],
-  },
-  {
-    code: "MEDIA",
-    name: "MEDIA",
-    fullName: "Departemen Media dan Informasi",
-    tagline: "Visual Branding, Desain Kreatif & Publikasi Digital",
-    desc: "Garda terdepan diseminasi informasi, infografis sains populer, video dokumenter riset, manajemen kanal sosial media resmi, serta visual identity UKM PERISAI UMI.",
-    focus: [
-      "Desain Komunikasi Visual & Konten Sains Populer",
-      "Produksi Video Dokumentasi Riset & Motion Graphics",
-      "Pengelolaan Website & Portal Berita Organisasi",
-      "Strategi Social Media Branding & Interaksi Publik",
-    ],
-    programs: [
-      "PERISAI Insight: Infografis Riset Populer Mingguan",
-      "Podcast Suara Riset & Wawancara Peneliti Muda",
-      "Pelatihan Desain Grafis & Multimedia Kreatif",
-      "Publikasi Digital Buletin Riset PERISAI",
-    ],
-  },
-  {
-    code: "PSDM",
-    name: "PSDM",
-    fullName: "Departemen Pengembangan Sumber Daya Manusia",
-    tagline: "Kaderisasi Berjenjang & Penguatan Soliditas Fungsionaris",
-    desc: "Jantung regenerasi organisasi yang mengawal proses penerimaan kader baru, upgrading keterampilan manajerial kepengurusan, konseling internal, dan penguatan nilai integritas keislaman.",
-    focus: [
-      "Kaderisasi Berjenjang & Orientasi Nilai PERISAI",
-      "Upgrading Soft Skills & Manajemen Kepemimpinan",
-      "Monitoring & Evaluasi Kinerja Fungsionaris",
-      "Harmonisasi Kekeluargaan & Soliditas Pengurus",
-    ],
-    programs: [
-      "Masa Bimbingan Riset (MBR) Calon Anggota",
-      "Upgrading Kepengurusan & Leadership Camp",
-      "Rapat Evaluasi Triwulan Kinerja Departemen",
-      "PERISAI Family Gathering & Malam Keakraban",
-    ],
-  },
-];
-
-/* Data Kepala Departemen untuk Carousel */
-const KADEP_LIST = [
-  { name: "Nama Kepala Departemen", role: "KADEP PENALARAN" },
-  { name: "Nama Kepala Departemen", role: "KADEP RISTEK" },
-  { name: "Nama Kepala Departemen", role: "KADEP KOMPRES" },
-  { name: "Nama Kepala Departemen", role: "KADEP HUMAS" },
-  { name: "Nama Kepala Departemen", role: "KADEP MEDIA" },
-  { name: "Nama Kepala Departemen", role: "KADEP PSDM" },
-];
-
-/* Data Staf Ahli (10 Bidang) untuk Carousel 5 Card Berjejeran */
-const STAF_AHLI_LIST = [
-  { name: "Nama Staf Ahli", role: "STAF AHLI" },
-  { name: "Nama Staf Ahli", role: "STAF AHLI" },
-  { name: "Nama Staf Ahli", role: "STAF AHLI" },
-  { name: "Nama Staf Ahli", role: "STAF AHLI" },
-  { name: "Nama Staf Ahli", role: "STAF AHLI" },
-  { name: "Nama Staf Ahli", role: "STAF AHLI" },
-  { name: "Nama Staf Ahli", role: "STAF AHLI" },
-  { name: "Nama Staf Ahli", role: "STAF AHLI" },
-  { name: "Nama Staf Ahli", role: "STAF AHLI" },
-  { name: "Nama Staf Ahli", role: "STAF AHLI" },
-];
+function EmptyPersonCard({ role }: { role: string }) {
+  return (
+    <div className="relative w-full max-w-[115px] sm:max-w-[170px] md:max-w-[220px] rounded-xl sm:rounded-2xl aspect-[3/4] border border-dashed border-white/15 bg-[#202026]/60 overflow-hidden flex flex-col items-center justify-center p-3 text-center mx-auto">
+      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#FFB22C]/25 bg-[#FFB22C]/10 text-[#FFB22C]/70 text-sm mb-2">
+        —
+      </div>
+      <p className="text-[10px] sm:text-xs font-bold text-zinc-400">Belum Terdaftar</p>
+      <p className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mt-0.5">
+        {role}
+      </p>
+    </div>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Carousel Slider Komponen untuk Kepala Departemen                   */
@@ -1032,20 +905,22 @@ function DepartmentModal({
           {dept.desc}
         </p>
 
-        {/* Fokus Bidang */}
-        <div className="mt-5 space-y-2">
-          <h4 className="text-xs font-black uppercase tracking-wider text-[#FFB22C]">
-            Fokus & Ruang Lingkup
-          </h4>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-300">
-            {dept.focus.map((item, idx) => (
-              <li key={idx} className="flex items-start gap-2 bg-[#262630] p-2.5 rounded-xl border border-white/5">
-                <span className="text-[#FFB22C] font-bold mt-0.5">✦</span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {/* Fokus Bidang (100% dari kolom misi departemen di database) */}
+        {dept.focus.length > 0 && (
+          <div className="mt-5 space-y-2">
+            <h4 className="text-xs font-black uppercase tracking-wider text-[#FFB22C]">
+              Fokus & Ruang Lingkup
+            </h4>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-300">
+              {dept.focus.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-2 bg-[#262630] p-2.5 rounded-xl border border-white/5">
+                  <span className="text-[#FFB22C] font-bold mt-0.5">✦</span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Program Unggulan */}
         <div className="mt-5 space-y-2">
@@ -1145,12 +1020,12 @@ export function SumberDayaView({
     );
 
     return {
-      pembina: pembinaDb ? toPersonEntry(pembinaDb, "PEMBINA") : { name: "Dewan Pembina", role: "PEMBINA" },
-      ketuaUmum: ketumDb ? toPersonEntry(ketumDb, "KETUA UMUM") : { name: "Ketua Umum", role: "KETUA UMUM" },
-      sekretaris: sekumDb ? toPersonEntry(sekumDb, "SEKRETARIS UMUM") : { name: "Sekretaris Umum", role: "SEKRETARIS UMUM" },
-      bendahara: bendumDb ? toPersonEntry(bendumDb, "BENDAHARA UMUM") : { name: "Bendahara Umum", role: "BENDAHARA UMUM" },
-      kadepItems: kadepDb.length > 0 ? kadepDb.map((m) => toPersonEntry(m, "KEPALA DEPARTEMEN")) : KADEP_LIST,
-      stafItems: stafDb.length > 0 ? stafDb.map((m) => toPersonEntry(m, "STAF AHLI")) : STAF_AHLI_LIST,
+      pembina: pembinaDb ? toPersonEntry(pembinaDb, "PEMBINA") : null,
+      ketuaUmum: ketumDb ? toPersonEntry(ketumDb, "KETUA UMUM") : null,
+      sekretaris: sekumDb ? toPersonEntry(sekumDb, "SEKRETARIS UMUM") : null,
+      bendahara: bendumDb ? toPersonEntry(bendumDb, "BENDAHARA UMUM") : null,
+      kadepItems: kadepDb.map((m) => toPersonEntry(m, "KEPALA DEPARTEMEN")),
+      stafItems: stafDb.map((m) => toPersonEntry(m, "STAF AHLI")),
     };
   }, [members]);
 
@@ -1158,16 +1033,9 @@ export function SumberDayaView({
     const operationalDepts = departments.filter(
       (d) => d.code.toUpperCase() !== "BPH" && d.slug.toLowerCase() !== "bph"
     );
-    if (operationalDepts.length === 0) return DEPARTMENTS_DATA;
 
     return operationalDepts.map((d) => {
       const codeUpper = d.code.toUpperCase();
-      const preset = DEPARTMENTS_DATA.find(
-        (p) =>
-          p.code === codeUpper ||
-          d.name.toUpperCase().includes(p.code) ||
-          d.slug.toUpperCase().includes(p.code)
-      );
       const missionLines = d.mission
         ? d.mission.split(/\r?\n|;/).map((s) => s.replace(/^[-•*\d.)\s]+/, "").trim()).filter(Boolean)
         : [];
@@ -1185,10 +1053,10 @@ export function SumberDayaView({
       return {
         code: codeUpper,
         name: codeUpper,
-        fullName: d.name || preset?.fullName || codeUpper,
-        tagline: d.shortDescription || preset?.tagline || `Departemen ${d.name}`,
-        desc: d.description || d.shortDescription || preset?.desc || "",
-        focus: missionLines.length > 0 ? missionLines : preset?.focus || [],
+        fullName: d.name || codeUpper,
+        tagline: d.shortDescription || `Departemen ${d.name}`,
+        desc: d.description || d.shortDescription || "",
+        focus: missionLines,
         programs: mergedPrograms,
         groupPhotoUrl: d.groupPhotoUrl || null,
       };
@@ -1320,13 +1188,17 @@ export function SumberDayaView({
           </h2>
 
           <div className="w-full max-w-[140px] sm:max-w-[190px] md:max-w-[220px] mx-auto">
-            <PersonCard
-              name={pembina.name}
-              role={pembina.role}
-              photoUrl={pembina.photoUrl}
-              socials={pembina.socials}
-              size="standard"
-            />
+            {pembina ? (
+              <PersonCard
+                name={pembina.name}
+                role={pembina.role}
+                photoUrl={pembina.photoUrl}
+                socials={pembina.socials}
+                size="standard"
+              />
+            ) : (
+              <EmptyPersonCard role="PEMBINA" />
+            )}
           </div>
 
           {/* Garis Vertikal Penghubung ke Level 2 (Ketua Umum) */}
@@ -1348,13 +1220,17 @@ export function SumberDayaView({
               >
                 BENDAHARA
               </h3>
-              <PersonCard
-                name={bendahara.name}
-                role={bendahara.role}
-                photoUrl={bendahara.photoUrl}
-                socials={bendahara.socials}
-                size="standard"
-              />
+              {bendahara ? (
+                <PersonCard
+                  name={bendahara.name}
+                  role={bendahara.role}
+                  photoUrl={bendahara.photoUrl}
+                  socials={bendahara.socials}
+                  size="standard"
+                />
+              ) : (
+                <EmptyPersonCard role="BENDAHARA" />
+              )}
             </div>
 
             {/* Kolom 2: KETUA UMUM (Posisi di atas sebagai pucuk pimpinan, mt-0) */}
@@ -1365,13 +1241,17 @@ export function SumberDayaView({
               >
                 KETUA UMUM
               </h3>
-              <PersonCard
-                name={ketuaUmum.name}
-                role={ketuaUmum.role}
-                photoUrl={ketuaUmum.photoUrl}
-                socials={ketuaUmum.socials}
-                size="standard"
-              />
+              {ketuaUmum ? (
+                <PersonCard
+                  name={ketuaUmum.name}
+                  role={ketuaUmum.role}
+                  photoUrl={ketuaUmum.photoUrl}
+                  socials={ketuaUmum.socials}
+                  size="standard"
+                />
+              ) : (
+                <EmptyPersonCard role="KETUA UMUM" />
+              )}
             </div>
 
             {/* Kolom 3: SEKRETARIS (Diberi margin top agar posisinya di bawah Ketum) */}
@@ -1382,13 +1262,17 @@ export function SumberDayaView({
               >
                 SEKRETARIS
               </h3>
-              <PersonCard
-                name={sekretaris.name}
-                role={sekretaris.role}
-                photoUrl={sekretaris.photoUrl}
-                socials={sekretaris.socials}
-                size="standard"
-              />
+              {sekretaris ? (
+                <PersonCard
+                  name={sekretaris.name}
+                  role={sekretaris.role}
+                  photoUrl={sekretaris.photoUrl}
+                  socials={sekretaris.socials}
+                  size="standard"
+                />
+              ) : (
+                <EmptyPersonCard role="SEKRETARIS" />
+              )}
             </div>
           </div>
 
@@ -1451,7 +1335,18 @@ export function SumberDayaView({
         <div className="relative my-4">
           <Sparkle className="top-4 right-[12%]" size={18} delay={1.5} float />
 
-          <KadepCarouselSection items={kadepItems} />
+          {kadepItems.length > 0 ? (
+            <KadepCarouselSection items={kadepItems} />
+          ) : (
+            <div className="max-w-xl mx-auto rounded-2xl border border-dashed border-white/15 bg-[#202026]/50 p-6 text-center">
+              <h3 className="text-base sm:text-xl font-black uppercase tracking-wider text-[#FFB22C]">
+                KEPALA DEPARTEMEN
+              </h3>
+              <p className="mt-2 text-xs sm:text-sm text-zinc-400">
+                Belum ada data Kepala Departemen aktif pada database periode berjalan.
+              </p>
+            </div>
+          )}
 
           {/* Garis Vertikal Turun ke Staf Ahli */}
           <div className="w-0.5 h-8 bg-gradient-to-b from-[#FFB22C] to-[#FFB22C]/80 shadow-[0_0_8px_rgba(255,178,44,0.6)] mx-auto my-2" />
@@ -1461,7 +1356,18 @@ export function SumberDayaView({
         <div className="relative my-4">
           <Sparkle className="top-4 left-[10%]" size={18} delay={0.9} float />
 
-          <StafAhliCarouselSection items={stafItems} />
+          {stafItems.length > 0 ? (
+            <StafAhliCarouselSection items={stafItems} />
+          ) : (
+            <div className="max-w-xl mx-auto rounded-2xl border border-dashed border-white/15 bg-[#202026]/50 p-6 text-center">
+              <h3 className="text-base sm:text-xl font-black uppercase tracking-wider text-[#FFB22C]">
+                STAF AHLI
+              </h3>
+              <p className="mt-2 text-xs sm:text-sm text-zinc-400">
+                Belum ada data Staf Ahli aktif pada database periode berjalan.
+              </p>
+            </div>
+          )}
 
           {/* Garis Vertikal Turun ke Section Departemen */}
           <div className="w-0.5 h-10 bg-gradient-to-b from-[#FFB22C] to-[#FFB22C]/80 shadow-[0_0_8px_rgba(255,178,44,0.6)] mx-auto my-3" />
@@ -1484,63 +1390,72 @@ export function SumberDayaView({
             DEPARTEMEN
           </h2>
 
-          {/* Grid Kartu Departemen (3 Satu Baris di Layar Besar, Ruang Dimaksimalkan) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 max-w-[1380px] mx-auto">
-            {departmentList.map((dept) => (
-              <div
-                key={dept.code}
-                className="relative rounded-3xl border border-[#FFB22C]/30 bg-[#202026] overflow-hidden p-6 sm:p-7 flex flex-col justify-between shadow-xl hover:border-[#FFB22C] hover:shadow-[0_0_30px_rgba(255,178,44,0.3)] hover:-translate-y-1.5 transition-all duration-300 group"
-              >
-                {/* Header Kartu: Tipografi Outline Emas */}
-                <div>
-                  <h3
-                    className="text-2xl sm:text-3xl font-black tracking-widest uppercase text-transparent transition-all duration-300"
-                    style={{
-                      WebkitTextStroke: "1.5px #FFB22C",
-                      textShadow: "0 0 18px rgba(255, 178, 44, 0.35)",
-                      letterSpacing: "0.12em",
-                    }}
-                  >
-                    {dept.name}
-                  </h3>
-                  <p className="text-xs sm:text-sm font-bold text-zinc-300 mt-1 truncate">
-                    {dept.fullName}
-                  </p>
-                </div>
+          {/* Grid Kartu Departemen (100% dari database Turso) */}
+          {departmentList.length === 0 ? (
+            <div className="max-w-2xl mx-auto rounded-3xl border border-dashed border-white/15 bg-[#202026]/50 p-10 text-center">
+              <p className="text-sm font-bold text-white">Belum Ada Data Departemen</p>
+              <p className="mt-1 text-xs text-zinc-400">
+                Tambahkan departemen melalui panel admin untuk menampilkannya di sini.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 max-w-[1380px] mx-auto">
+              {departmentList.map((dept) => (
+                <div
+                  key={dept.code}
+                  className="relative rounded-3xl border border-[#FFB22C]/30 bg-[#202026] overflow-hidden p-6 sm:p-7 flex flex-col justify-between shadow-xl hover:border-[#FFB22C] hover:shadow-[0_0_30px_rgba(255,178,44,0.3)] hover:-translate-y-1.5 transition-all duration-300 group"
+                >
+                  {/* Header Kartu: Tipografi Outline Emas */}
+                  <div>
+                    <h3
+                      className="text-2xl sm:text-3xl font-black tracking-widest uppercase text-transparent transition-all duration-300"
+                      style={{
+                        WebkitTextStroke: "1.5px #FFB22C",
+                        textShadow: "0 0 18px rgba(255, 178, 44, 0.35)",
+                        letterSpacing: "0.12em",
+                      }}
+                    >
+                      {dept.name}
+                    </h3>
+                    <p className="text-xs sm:text-sm font-bold text-zinc-300 mt-1 truncate">
+                      {dept.fullName}
+                    </p>
+                  </div>
 
-                {/* Foto Tim Departemen dari R2/DB atau Placeholder */}
-                <div className="my-5">
-                  {dept.groupPhotoUrl ? (
-                    <div className="relative w-full h-44 sm:h-52 overflow-hidden rounded-2xl border border-[#FFB22C]/25 bg-[#1a1a20]">
-                      <Image
-                        src={dept.groupPhotoUrl}
-                        alt={`Tim ${dept.fullName}`}
-                        fill
-                        sizes="(max-width: 640px) 100vw, 33vw"
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                  ) : (
-                    <TeamGroupPlaceholder />
-                  )}
-                </div>
+                  {/* Foto Tim Departemen dari R2/DB atau Placeholder */}
+                  <div className="my-5">
+                    {dept.groupPhotoUrl ? (
+                      <div className="relative w-full h-44 sm:h-52 overflow-hidden rounded-2xl border border-[#FFB22C]/25 bg-[#1a1a20]">
+                        <Image
+                          src={dept.groupPhotoUrl}
+                          alt={`Tim ${dept.fullName}`}
+                          fill
+                          sizes="(max-width: 640px) 100vw, 33vw"
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                    ) : (
+                      <TeamGroupPlaceholder />
+                    )}
+                  </div>
 
-                {/* Bagian Bawah Kartu: Subtitle & Tombol Pelajari */}
-                <div className="flex items-center justify-between gap-3 pt-3.5 border-t border-white/10">
-                  <span className="text-[11px] sm:text-xs font-semibold text-zinc-400 truncate max-w-[180px]">
-                    {dept.tagline}
-                  </span>
+                  {/* Bagian Bawah Kartu: Subtitle & Tombol Pelajari */}
+                  <div className="flex items-center justify-between gap-3 pt-3.5 border-t border-white/10">
+                    <span className="text-[11px] sm:text-xs font-semibold text-zinc-400 truncate max-w-[180px]">
+                      {dept.tagline}
+                    </span>
 
-                  <button
-                    onClick={() => setSelectedDept(dept)}
-                    className="rounded-xl bg-[#FFB22C] px-5 py-2 text-xs font-black text-[#17171a] hover:bg-[#FFC85A] transition shadow-md whitespace-nowrap active:scale-95"
-                  >
-                    Pelajari
-                  </button>
+                    <button
+                      onClick={() => setSelectedDept(dept)}
+                      className="rounded-xl bg-[#FFB22C] px-5 py-2 text-xs font-black text-[#17171a] hover:bg-[#FFC85A] transition shadow-md whitespace-nowrap active:scale-95"
+                    >
+                      Pelajari
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
 

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Input } from "@/components/ui/Input";
+import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { toast } from "@/components/ui/Toast";
@@ -81,7 +82,27 @@ const SETTING_METADATA: Record<string, SettingMeta> = {
   },
   history_content: {
     label: "Ringkasan Sejarah Singkat",
-    description: "Teks rangkuman sejarah pendirian UKM PERISAI UMI.",
+    description: "Teks latar belakang & sejarah pendirian UKM PERISAI UMI (tampil di /tentang dan /tentang/sejarah).",
+    category: "identitas",
+  },
+  history_foundation: {
+    label: "Poin Fondasi Awal Berdiri (1 poin per baris)",
+    description: "Daftar poin tujuan awal pendirian PERISAI UMI di halaman /tentang/sejarah (pisahkan tiap poin dengan baris baru).",
+    category: "identitas",
+  },
+  vision_content: {
+    label: "Visi UKM PERISAI UMI",
+    description: "Pernyataan visi resmi organisasi (tampil di /tentang dan /tentang/visi-misi).",
+    category: "identitas",
+  },
+  mission_content: {
+    label: "Misi UKM PERISAI UMI (1 misi per baris)",
+    description: "Daftar butir misi organisasi di halaman /tentang/visi-misi (pisahkan tiap misi dengan baris baru).",
+    category: "identitas",
+  },
+  goals_content: {
+    label: "Tujuan Organisasi (1 tujuan per baris)",
+    description: "Daftar sasaran strategis di halaman /tentang/visi-misi (pisahkan tiap poin dengan baris baru).",
     category: "identitas",
   },
   contact_email: {
@@ -137,6 +158,46 @@ export function SettingsForm({
     {
       key: "stat_alumni_era_label",
       value: "2014 – Sekarang",
+    },
+    {
+      key: "history_content",
+      value:
+        "PERISAI UMI merupakan Unit Kegiatan Mahasiswa (UKM) resmi Universitas Muslim Indonesia yang berfokus pada pengembangan penalaran, riset, inovasi, dan kompetisi ilmiah. UKM ini lahir sebagai respon atas meningkatnya kebutuhan mahasiswa UMI untuk memiliki wadah pembinaan yang terarah dalam karya tulis ilmiah, PKM, penelitian, dan pengembangan teknologi.",
+    },
+    {
+      key: "history_foundation",
+      value: [
+        "Meningkatkan budaya ilmiah di lingkungan kampus",
+        "Mendorong mahasiswa ikut lomba tingkat regional hingga nasional",
+        "Mempersiapkan kader peneliti dan inovator unggul",
+        "Mengembangkan inovasi di bidang teknologi dan penelitian sosial",
+      ].join("\n"),
+    },
+    {
+      key: "vision_content",
+      value:
+        "Menjadi organisasi mahasiswa yang unggul dalam riset, inovasi, dan pengembangan penalaran ilmiah untuk menciptakan generasi inovator yang kompeten, berintegritas, dan berdaya saing di tingkat nasional maupun internasional.",
+    },
+    {
+      key: "mission_content",
+      value: [
+        "Mengembangkan budaya ilmiah di lingkungan mahasiswa melalui pembinaan riset, penalaran, dan inovasi.",
+        "Menyelenggarakan pelatihan, workshop, dan program pembinaan berkelanjutan untuk meningkatkan kompetensi anggota.",
+        "Mendorong mahasiswa aktif berpartisipasi pada kompetisi ilmiah seperti PKM, esai, debat, karya tulis, dan inovasi teknologi.",
+        "Memfasilitasi kolaborasi antar departemen dan antar lembaga demi menciptakan karya riset yang produktif dan bermanfaat.",
+        "Menjalin kemitraan dengan pihak kampus maupun eksternal untuk memperluas peluang pengembangan inovasi.",
+        "Menghadirkan lingkungan organisasi yang profesional, inklusif, dan berlandaskan nilai keislaman.",
+      ].join("\n"),
+    },
+    {
+      key: "goals_content",
+      value: [
+        "Mencetak mahasiswa yang unggul dalam riset, PKM, dan inovasi teknologi.",
+        "Menjadi wadah pembinaan bagi mahasiswa UMI untuk mencapai prestasi ilmiah tingkat regional, nasional, hingga internasional.",
+        "Menghasilkan karya riset dan inovasi yang bermanfaat bagi masyarakat, kampus, dan pengembangan keilmuan.",
+        "Mewadahi kader-kader inovator untuk mengembangkan potensi akademik dan kreativitas secara maksimal.",
+        "Menguatkan reputasi UMI sebagai kampus yang aktif dalam pengembangan riset dan inovasi.",
+      ].join("\n"),
     },
   ];
 
@@ -208,18 +269,27 @@ export function SettingsForm({
     return s.key !== "video_profile_url" && (!meta || meta.category === "lainnya");
   });
 
+  const MULTILINE_KEYS = new Set([
+    "history_content",
+    "history_foundation",
+    "vision_content",
+    "mission_content",
+    "goals_content",
+  ]);
+
   const renderSettingItem = (item: (typeof settings)[0], isFullWidth = false) => {
     const meta = SETTING_METADATA[item.key] || {
       label: item.key,
       description: item.description || "Pengaturan kustom aplikasi.",
       placeholder: "",
     };
+    const isMultiline = MULTILINE_KEYS.has(item.key);
 
     return (
       <div
         key={item.key}
         className={`rounded-2xl border border-white/10 bg-[#202026] p-5 sm:p-6 space-y-3.5 shadow-lg hover:border-white/20 transition-all flex flex-col justify-between ${
-          isFullWidth ? "md:col-span-2" : "col-span-1"
+          isFullWidth || isMultiline ? "md:col-span-2" : "col-span-1"
         }`}
       >
         <div className="flex items-start justify-between gap-4">
@@ -249,12 +319,22 @@ export function SettingsForm({
         </div>
 
         <div className="pt-1">
-          <Input
-            value={item.value}
-            onChange={(e) => handleChange(item.key, e.target.value)}
-            placeholder={meta.placeholder}
-            className="w-full text-sm"
-          />
+          {isMultiline ? (
+            <Textarea
+              value={item.value}
+              onChange={(e) => handleChange(item.key, e.target.value)}
+              placeholder={meta.placeholder}
+              rows={item.key === "mission_content" || item.key === "goals_content" ? 6 : 4}
+              className="w-full text-sm leading-relaxed"
+            />
+          ) : (
+            <Input
+              value={item.value}
+              onChange={(e) => handleChange(item.key, e.target.value)}
+              placeholder={meta.placeholder}
+              className="w-full text-sm"
+            />
+          )}
         </div>
       </div>
     );

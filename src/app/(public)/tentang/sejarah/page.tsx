@@ -1,10 +1,23 @@
 import type { Metadata } from "next";
+import { getPublicSettings } from "@/features/settings/queries.public";
+
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Sejarah PERISAI UMI — Pusat Pengembangan Riset Mahasiswa",
   description:
     "Rekam jejak pendirian, awal berdiri, serta perkembangan dan kontribusi UKM PERISAI Universitas Muslim Indonesia.",
 };
+
+const DEFAULT_HISTORY_CONTENT =
+  "PERISAI UMI merupakan Unit Kegiatan Mahasiswa (UKM) resmi Universitas Muslim Indonesia yang berfokus pada pengembangan penalaran, riset, inovasi, dan kompetisi ilmiah. UKM ini lahir sebagai respon atas meningkatnya kebutuhan mahasiswa UMI untuk memiliki wadah pembinaan yang terarah dalam karya tulis ilmiah, PKM, penelitian, dan pengembangan teknologi.";
+
+const DEFAULT_FOUNDATION_POINTS = [
+  "Meningkatkan budaya ilmiah di lingkungan kampus",
+  "Mendorong mahasiswa ikut lomba tingkat regional hingga nasional",
+  "Mempersiapkan kader peneliti dan inovator unggul",
+  "Mengembangkan inovasi di bidang teknologi dan penelitian sosial",
+];
 
 const GOLD = "#FFB22C";
 const BG = "#17171a";
@@ -39,7 +52,21 @@ function Sparkle({
   );
 }
 
-export default function SejarahPage() {
+export default async function SejarahPage() {
+  const settings = await getPublicSettings();
+  const siteTagline =
+    settings.site_tagline ||
+    "Pusat Pengembangan Riset Mahasiswa Universitas Muslim Indonesia";
+  const historyContent = settings.history_content?.trim() || DEFAULT_HISTORY_CONTENT;
+  const foundationPoints = settings.history_foundation
+    ? settings.history_foundation
+        .split(/\r?\n/)
+        .map((line) => line.replace(/^[-•*\d.)\s]+/, "").trim())
+        .filter(Boolean)
+    : DEFAULT_FOUNDATION_POINTS;
+  const effectiveFoundation =
+    foundationPoints.length > 0 ? foundationPoints : DEFAULT_FOUNDATION_POINTS;
+
   return (
     <div
       className="relative text-white selection:bg-[#FFB22C] selection:text-[#1b1b1f] pb-6 sm:pb-8 overflow-hidden w-full max-w-[100vw]"
@@ -129,11 +156,11 @@ export default function SejarahPage() {
                   Sejarah PERISAI UMI
                 </h2>
                 <p className="text-xs sm:text-sm font-semibold text-[#FFB22C] mt-1">
-                  Pusat Pengembangan Riset Mahasiswa Universitas Muslim Indonesia
+                  {siteTagline}
                 </p>
 
-                <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-zinc-300">
-                  PERISAI UMI merupakan Unit Kegiatan Mahasiswa (UKM) resmi Universitas Muslim Indonesia yang berfokus pada pengembangan penalaran, riset, inovasi, dan kompetisi ilmiah. UKM ini lahir sebagai respon atas meningkatnya kebutuhan mahasiswa UMI untuk memiliki wadah pembinaan yang terarah dalam karya tulis ilmiah, PKM, penelitian, dan pengembangan teknologi.
+                <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-zinc-300 whitespace-pre-line">
+                  {historyContent}
                 </p>
               </div>
             </div>
@@ -154,12 +181,7 @@ export default function SejarahPage() {
                 </p>
 
                 <ul className="mt-4 space-y-2.5 text-sm sm:text-[15px] text-zinc-200">
-                  {[
-                    "Meningkatkan budaya ilmiah di lingkungan kampus",
-                    "Mendorong mahasiswa ikut lomba tingkat regional hingga nasional",
-                    "Mempersiapkan kader peneliti dan inovator unggul",
-                    "Mengembangkan inovasi di bidang teknologi dan penelitian sosial",
-                  ].map((point, idx) => (
+                  {effectiveFoundation.map((point, idx) => (
                     <li key={idx} className="flex items-start gap-3">
                       <span className="mt-1.5 flex h-4 w-4 shrink-0 items-center justify-center text-[#FFB22C] text-xs leading-none">
                         ✦

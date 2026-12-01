@@ -31,8 +31,22 @@ export default async function TentangPage() {
 
   const currentGen = settings.current_generasi || "11";
   const historyText =
-    settings.history_content ||
+    settings.history_content?.trim() ||
     "PERISAI UMI merupakan Unit Kegiatan Mahasiswa (UKM) resmi Universitas Muslim Indonesia yang berfokus pada pengembangan penalaran, riset, inovasi, dan kompetisi ilmiah. UKM ini lahir sebagai respon atas meningkatnya kebutuhan mahasiswa UMI untuk memiliki wadah pembinaan yang terarah dalam karya tulis ilmiah, PKM, penelitian, dan pengembangan teknologi.";
+  const visionText =
+    settings.vision_content?.trim() ||
+    "Menjadi organisasi mahasiswa yang unggul dalam riset, inovasi, dan pengembangan penalaran ilmiah untuk menciptakan generasi inovator yang kompeten, berintegritas, dan berdaya saing di tingkat nasional maupun internasional.";
+  const missionPreview = settings.mission_content
+    ? settings.mission_content
+        .split(/\r?\n/)
+        .map((line) => line.replace(/^[-•*\d.)\s]+/, "").trim())
+        .filter(Boolean)
+        .slice(0, 3)
+    : [
+        "Mengembangkan budaya ilmiah dan pembinaan riset berkelanjutan.",
+        "Mendorong partisipasi aktif kompetisi ilmiah (PKM, PIMNAS, Gemastik).",
+        "Membangun kolaborasi riset interdisipliner dan kemitraan eksternal.",
+      ];
 
   return (
     <div className="bg-[#1b1b1f] text-[#ECECEC] pb-10 sm:pb-14">
@@ -119,7 +133,7 @@ export default async function TentangPage() {
                 VISI PERISAI UMI
               </span>
               <p className="mt-4 text-base sm:text-lg font-bold text-white leading-relaxed">
-                &ldquo;Menjadi organisasi mahasiswa yang unggul dalam riset, inovasi, dan pengembangan penalaran ilmiah untuk menciptakan generasi inovator yang kompeten, berintegritas, dan berdaya saing di tingkat nasional maupun internasional.&rdquo;
+                &ldquo;{visionText}&rdquo;
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-white/10">
@@ -127,7 +141,7 @@ export default async function TentangPage() {
                 href="/tentang/visi-misi"
                 className="text-xs font-bold text-[#FFB22C] hover:underline"
               >
-                Buka Visi, 6 Misi & 5 Sasaran Lengkap →
+                Buka Visi, Misi & Sasaran Lengkap →
               </Link>
             </div>
           </div>
@@ -138,18 +152,12 @@ export default async function TentangPage() {
                 MISI & TUJUAN UTAMA
               </span>
               <ul className="mt-4 space-y-2 text-xs sm:text-sm text-zinc-300">
-                <li className="flex items-start gap-2">
-                  <span className="text-[#FFB22C] font-bold">•</span>
-                  <span>Mengembangkan budaya ilmiah dan pembinaan riset berkelanjutan.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-[#FFB22C] font-bold">•</span>
-                  <span>Mendorong partisipasi aktif kompetisi ilmiah (PKM, PIMNAS, Gemastik).</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-[#FFB22C] font-bold">•</span>
-                  <span>Membangun kolaborasi riset interdisipliner dan kemitraan eksternal.</span>
-                </li>
+                {missionPreview.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="text-[#FFB22C] font-bold">•</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
               </ul>
             </div>
             <div className="mt-6 pt-4 border-t border-white/10">
