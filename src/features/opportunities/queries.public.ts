@@ -30,10 +30,6 @@ export interface PublicOpportunityResult {
   total: number;
 }
 
-export function invalidateOpportunitiesCache(): void {
-  // No-op: ISR + R2 cache diinvalidasi via revalidatePath di server actions
-}
-
 const PUBLIC_STATUS_SQL = `status IN ('published', 'PUBLISHED', 'open', 'OPEN', 'aktif')`;
 
 export const getPublicOpportunities = cache(async function getPublicOpportunities({
@@ -205,7 +201,7 @@ export const getPublicOpportunityBySlug = cache(async function getPublicOpportun
         category: String(ro.kategori || "KOMPETISI"),
         organizer: String(ro.penyelenggara || "PERISAI UMI"),
         deadlineAt: parseDate(rDeadline)?.toISOString() || null,
-        coverImageUrl: ro.link_poster ? String(ro.link_poster) : "/og-default.jpg",
+        coverImageUrl: ro.link_poster ? String(ro.link_poster) : "/og-default.webp",
         isOpen: rIsOpen,
         daysLeft: rDaysLeft,
       };

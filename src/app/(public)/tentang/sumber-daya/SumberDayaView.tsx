@@ -5,39 +5,9 @@ import Image from "next/image";
 import type { PublicMemberItem } from "@/features/members/queries.public";
 import type { PublicDepartmentItem } from "@/features/departments/queries.public";
 import type { PublicWorkProgramItem } from "@/features/work-programs/queries.public";
+import { Sparkle } from "@/app/(public)/_components/visuals";
 
-const GOLD = "#FFB22C";
 const BG = "#17171a";
-
-/* ------------------------------------------------------------------ */
-/* Bintang 4-sudut (Sparkle) beranimasi                               */
-/* ------------------------------------------------------------------ */
-function Sparkle({
-  className = "",
-  size = 22,
-  delay = 0,
-  float = false,
-}: {
-  className?: string;
-  size?: number;
-  delay?: number;
-  float?: boolean;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={`pointer-events-none absolute z-10 ${className}`}
-      style={{
-        animation: `${float ? "pr-float 5.5s" : "pr-twinkle 3s"} ease-in-out ${delay}s infinite`,
-        filter: `drop-shadow(0 0 7px ${GOLD}99)`,
-      }}
-    >
-      <svg width={size} height={size} viewBox="0 0 24 24" fill={GOLD}>
-        <path d="M12 0C12.6 7 17 11.4 24 12C17 12.6 12.6 17 12 24C11.4 17 7 12.6 0 12C7 11.4 11.4 7 12 0Z" />
-      </svg>
-    </span>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Social Media Platforms & SVGs (LinkedIn, WhatsApp, TikTok, IG, FB, X, YT) */
@@ -108,65 +78,28 @@ function SocialIcon({ platform, compact = false }: { platform: SocialPlatform; c
 }
 
 /* ------------------------------------------------------------------ */
-/* Vector Person Silhouette Placeholder Elegan                        */
+/* Placeholder Profil Ringan (hemat ukuran HTML SSR)                  */
 /* ------------------------------------------------------------------ */
 function PersonPlaceholder({ className = "w-full h-full" }: { className?: string }) {
   return (
     <div
       className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-b from-[#25252f] via-[#1c1c24] to-[#141418] ${className}`}
     >
-      {/* Radial soft gold highlight */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-25"
-        style={{
-          background: "radial-gradient(circle at 50% 35%, rgba(255,178,44,0.35) 0%, transparent 68%)",
-        }}
-      />
-
-      {/* Siluet Vektor Orang Minimalis */}
       <svg
-        viewBox="0 0 120 150"
+        viewBox="0 0 24 24"
         fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="w-[72%] h-[72%] max-w-[155px] opacity-75 drop-shadow-[0_8px_20px_rgba(0,0,0,0.6)] transition-all duration-300 group-hover:opacity-95 group-hover:scale-105"
+        aria-hidden
+        className="w-1/2 h-1/2 text-[#FFB22C]/35 transition-transform duration-300 group-hover:scale-105"
       >
-        {/* Kepala */}
-        <circle
-          cx="60"
-          cy="46"
-          r="26"
-          fill="#2d2d38"
-          stroke="#FFB22C"
-          strokeWidth="1.8"
-          strokeOpacity="0.4"
-        />
-        <circle cx="60" cy="46" r="21" fill="#363644" />
-
-        {/* Bahu & Tubuh */}
+        <circle cx="12" cy="8.5" r="4" fill="#363644" stroke="currentColor" strokeWidth="1.2" />
         <path
-          d="M16 138 C16 94 38 82 60 82 C82 82 104 94 104 138 Z"
-          fill="#2d2d38"
-          stroke="#FFB22C"
-          strokeWidth="1.8"
-          strokeOpacity="0.4"
-        />
-        <path
-          d="M24 138 C24 102 42 92 60 92 C78 92 96 102 96 138 Z"
+          d="M4.5 20.5C4.5 16.5 7.8 14.5 12 14.5C16.2 14.5 19.5 16.5 19.5 20.5"
           fill="#363644"
-        />
-
-        {/* Kerah / Aksen Emas */}
-        <path
-          d="M52 83 L60 96 L68 83"
-          stroke="#FFB22C"
-          strokeWidth="1.6"
-          strokeOpacity="0.55"
-          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
         />
       </svg>
-
-      {/* Gradasi Gelap Bawah */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent pointer-events-none" />
     </div>
   );
 }
@@ -390,29 +323,19 @@ function EmptyPersonCard({ role }: { role: string }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Carousel Slider Komponen untuk Kepala Departemen                   */
-/* Formasi 3 Card Bersusun: Tengah Agak Sedikit Lebih Tinggi          */
-/* Efek Animasi: Scroll Horizontal (Track Sliding Reel)                */
+/* Carousel Slider Terpadu (Kepala Departemen & Staf Ahli)            */
 /* ------------------------------------------------------------------ */
-/* ------------------------------------------------------------------ */
-/* ------------------------------------------------------------------ */
-/* Carousel Slider Komponen untuk Kepala Departemen                   */
-/* Fitur: Auto-scroll Halus, Drag/Touch Swipe, Looping Kembali ke Awal*/
-/* dan Sorotan Kartu Aktif di Tengah                                 */
-/* ------------------------------------------------------------------ */
-interface CarouselPersonItem {
-  name: string;
-  role: string;
-  photoUrl?: string | null;
-  socials?: SocialLink[];
-}
-
-function KadepCarouselSection({
+function MemberCarouselSection({
+  title,
   items,
+  variant,
 }: {
+  title: string;
   items: PersonEntry[];
+  variant: "kadep" | "staf";
 }) {
   const N = items.length;
+  const isStaf = variant === "staf";
   const [currentIndex, setCurrentIndex] = useState(0);
   const [trackOffset, setTrackOffset] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -422,7 +345,6 @@ function KadepCarouselSection({
   const touchStartX = useRef<number | null>(null);
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Hitung offset agar kartu aktif tepat berada di tengah kontainer
   const updateOffset = useCallback(() => {
     if (!containerRef.current || N === 0) return;
     const safeIdx = Math.min(currentIndex, N - 1);
@@ -433,8 +355,7 @@ function KadepCarouselSection({
     const cardLeft = targetCard.offsetLeft;
     const cardWidth = targetCard.clientWidth;
 
-    const newOffset = containerWidth / 2 - (cardLeft + cardWidth / 2);
-    setTrackOffset(newOffset);
+    setTrackOffset(containerWidth / 2 - (cardLeft + cardWidth / 2));
   }, [currentIndex, N]);
 
   useEffect(() => {
@@ -450,18 +371,14 @@ function KadepCarouselSection({
     };
   }, [updateOffset]);
 
-  // Timer auto-scroll (hanya aktif jika jumlah item > 1 untuk mencegah NaN % 0)
   useEffect(() => {
     if (isPaused || N <= 1) return;
-
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % N);
     }, 3200);
-
     return () => clearInterval(interval);
   }, [isPaused, N]);
 
-  // Looping navigasi: jika sudah di akhir (N - 1), kembali lagi ke awal (0)
   const prevSlide = () => {
     if (N <= 1) return;
     setCurrentIndex((prev) => (prev === 0 ? N - 1 : prev - 1));
@@ -470,11 +387,6 @@ function KadepCarouselSection({
   const nextSlide = () => {
     if (N <= 1) return;
     setCurrentIndex((prev) => (prev + 1) % N);
-  };
-
-  const goToSlide = (dotIndex: number) => {
-    if (N === 0) return;
-    setCurrentIndex(dotIndex);
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -489,11 +401,8 @@ function KadepCarouselSection({
   const handleTouchEnd = (e: React.TouchEvent) => {
     if (touchStartX.current !== null) {
       const diff = e.changedTouches[0].clientX - touchStartX.current;
-      if (diff > 40) {
-        prevSlide();
-      } else if (diff < -40) {
-        nextSlide();
-      }
+      if (diff > 40) prevSlide();
+      else if (diff < -40) nextSlide();
     }
     touchStartX.current = null;
     if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
@@ -502,283 +411,86 @@ function KadepCarouselSection({
 
   return (
     <div
-      className="w-full max-w-6xl mx-auto px-1.5 sm:px-6 my-4 select-none"
+      className={`w-full mx-auto my-4 select-none ${
+        isStaf ? "max-w-[1380px] px-1 sm:px-4" : "max-w-6xl px-1.5 sm:px-6"
+      }`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Judul Bagian */}
       <h3
         className="text-lg sm:text-2xl md:text-3xl font-black uppercase tracking-wider text-[#FFB22C] text-center mb-2 sm:mb-3"
         style={{ textShadow: "0 4px 25px rgba(255, 178, 44, 0.4)" }}
       >
-        KEPALA DEPARTEMEN
+        {title}
       </h3>
 
-      {/* Garis Distributor Penghubung ke 3 Card */}
-      <div className="w-full max-w-[280px] sm:max-w-xl md:max-w-2xl mx-auto pointer-events-none mb-2 sm:mb-3">
-        <svg className="w-full h-7 sm:h-9" viewBox="0 0 600 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <line x1="300" y1="0" x2="300" y2="14" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <line x1="120" y1="14" x2="480" y2="14" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <line x1="120" y1="14" x2="120" y2="36" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <line x1="300" y1="14" x2="300" y2="20" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <line x1="480" y1="14" x2="480" y2="36" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <circle cx="120" cy="14" r="3" fill="#FFB22C" />
-          <circle cx="300" cy="14" r="3.5" fill="#FFB22C" />
-          <circle cx="480" cy="14" r="3" fill="#FFB22C" />
-        </svg>
-      </div>
-
-      {/* Baris Slider dengan Tombol Navigasi Kiri & Kanan */}
-      <div className="relative flex items-center justify-center gap-1.5 sm:gap-4 md:gap-6">
-        {/* Tombol Panah Kiri */}
-        <button
-          onClick={prevSlide}
-          aria-label="Sebelumnya"
-          className="z-30 w-7 h-7 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-[#202026] border border-[#FFB22C]/40 text-[#FFB22C] flex items-center justify-center hover:bg-[#FFB22C] hover:text-[#17171a] transition shadow-lg shrink-0 group active:scale-95"
-        >
-          <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
+      {/* Garis Distributor Penghubung */}
+      {isStaf ? (
+        <div className="w-full max-w-[340px] sm:max-w-3xl md:max-w-5xl lg:max-w-6xl mx-auto pointer-events-none mb-2 sm:mb-3">
+          <svg className="w-full h-8 sm:h-11" viewBox="0 0 1000 48" fill="none">
+            <line x1="500" y1="0" x2="500" y2="14" stroke="#FFB22C" strokeWidth="2" />
+            <line x1="100" y1="14" x2="900" y2="14" stroke="#FFB22C" strokeWidth="2" />
+            <line x1="100" y1="14" x2="100" y2="48" stroke="#FFB22C" strokeWidth="2" />
+            <line x1="300" y1="14" x2="300" y2="34" stroke="#FFB22C" strokeWidth="2" />
+            <line x1="500" y1="14" x2="500" y2="20" stroke="#FFB22C" strokeWidth="2" />
+            <line x1="700" y1="14" x2="700" y2="34" stroke="#FFB22C" strokeWidth="2" />
+            <line x1="900" y1="14" x2="900" y2="48" stroke="#FFB22C" strokeWidth="2" />
+            <circle cx="100" cy="14" r="3" fill="#FFB22C" />
+            <circle cx="300" cy="14" r="3" fill="#FFB22C" />
+            <circle cx="500" cy="14" r="3.5" fill="#FFB22C" />
+            <circle cx="700" cy="14" r="3" fill="#FFB22C" />
+            <circle cx="900" cy="14" r="3" fill="#FFB22C" />
           </svg>
-        </button>
-
-        {/* Viewport Track Carousel dengan Edge Masking Halus */}
-        <div
-          ref={containerRef}
-          className="relative overflow-hidden w-full max-w-[290px] sm:max-w-xl md:max-w-3xl lg:max-w-4xl py-4 px-1"
-        >
-          {/* Subtle Side Fade Gradients */}
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-6 sm:w-12 bg-gradient-to-r from-[#17171a] to-transparent z-25" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-6 sm:w-12 bg-gradient-to-l from-[#17171a] to-transparent z-25" />
-
-          {/* Continuous Sliding Track dengan Loop Kembali ke Awal */}
-          <div
-            className="flex items-center gap-2 sm:gap-6 md:gap-8 will-change-transform"
-            style={{
-              transform: `translateX(${trackOffset}px)`,
-              transition: "transform 700ms cubic-bezier(0.22, 1, 0.36, 1)",
-            }}
-          >
-            {items.map((item, idx) => {
-              const distance = Math.abs(idx - currentIndex);
-              const isCenter = distance === 0;
-              const isNeighbor = distance === 1;
-
-              return (
-                <div
-                  key={idx}
-                  ref={(el) => {
-                    cardRefs.current[idx] = el;
-                  }}
-                  onClick={() => setCurrentIndex(idx)}
-                  className={`relative shrink-0 cursor-pointer transition-all duration-700 ease-out ${
-                    isCenter
-                      ? "z-30 scale-105 sm:scale-110 opacity-100 drop-shadow-[0_12px_28px_rgba(255,178,44,0.45)] ring-1.5 ring-[#FFB22C] rounded-2xl"
-                      : isNeighbor
-                      ? "z-20 scale-[0.93] sm:scale-[0.96] opacity-75 sm:opacity-85"
-                      : "z-10 scale-[0.84] sm:scale-[0.86] opacity-35 sm:opacity-45"
-                  } w-[115px] sm:w-[170px] md:w-[205px] lg:w-[225px]`}
-                >
-                  <PersonCard
-                    name={item.name}
-                    role={item.role}
-                    photoUrl={item.photoUrl}
-                    socials={item.socials}
-                    size="standard"
-                  />
-                </div>
-              );
-            })}
-          </div>
         </div>
-
-        {/* Tombol Panah Kanan */}
-        <button
-          onClick={nextSlide}
-          aria-label="Selanjutnya"
-          className="z-30 w-7 h-7 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-[#202026] border border-[#FFB22C]/40 text-[#FFB22C] flex items-center justify-center hover:bg-[#FFB22C] hover:text-[#17171a] transition shadow-lg shrink-0 group active:scale-95"
-        >
-          <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
+      ) : (
+        <div className="w-full max-w-[280px] sm:max-w-xl md:max-w-2xl mx-auto pointer-events-none mb-2 sm:mb-3">
+          <svg className="w-full h-7 sm:h-9" viewBox="0 0 600 36" fill="none">
+            <line x1="300" y1="0" x2="300" y2="14" stroke="#FFB22C" strokeWidth="2" />
+            <line x1="120" y1="14" x2="480" y2="14" stroke="#FFB22C" strokeWidth="2" />
+            <line x1="120" y1="14" x2="120" y2="36" stroke="#FFB22C" strokeWidth="2" />
+            <line x1="300" y1="14" x2="300" y2="20" stroke="#FFB22C" strokeWidth="2" />
+            <line x1="480" y1="14" x2="480" y2="36" stroke="#FFB22C" strokeWidth="2" />
+            <circle cx="120" cy="14" r="3" fill="#FFB22C" />
+            <circle cx="300" cy="14" r="3.5" fill="#FFB22C" />
+            <circle cx="480" cy="14" r="3" fill="#FFB22C" />
           </svg>
-        </button>
-      </div>
+        </div>
+      )}
 
-      {/* Indikator Titik (Dots) dengan Status Aktif Halus */}
-      <div className="flex justify-center items-center gap-1.5 mt-4 sm:mt-5">
-        {items.map((_, i) => (
-          <button
-            key={i}
-            onClick={() => goToSlide(i)}
-            aria-label={`Ke slide ${i + 1}`}
-            className={`h-1.5 sm:h-2 rounded-full transition-all duration-400 ${
-              i === currentIndex
-                ? "w-6 sm:w-8 bg-[#FFB22C] shadow-[0_0_10px_rgba(255,178,44,0.7)]"
-                : "w-1.5 sm:w-2 bg-zinc-600 hover:bg-zinc-400"
-            }`}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Carousel Slider Komponen untuk Staf Ahli                           */
-/* Fitur: Auto-scroll Halus, Drag/Touch Swipe, Looping Kembali ke Awal*/
-/* dan Formasi Multi-Card Berjenjang Estetik                         */
-/* ------------------------------------------------------------------ */
-function StafAhliCarouselSection({
-  items,
-}: {
-  items: PersonEntry[];
-}) {
-  const N = items.length;
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [trackOffset, setTrackOffset] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const touchStartX = useRef<number | null>(null);
-  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const updateOffset = useCallback(() => {
-    if (!containerRef.current || N === 0) return;
-    const safeIdx = Math.min(currentIndex, N - 1);
-    const targetCard = cardRefs.current[safeIdx];
-    if (!targetCard) return;
-
-    const containerWidth = containerRef.current.clientWidth;
-    const cardLeft = targetCard.offsetLeft;
-    const cardWidth = targetCard.clientWidth;
-
-    const newOffset = containerWidth / 2 - (cardLeft + cardWidth / 2);
-    setTrackOffset(newOffset);
-  }, [currentIndex, N]);
-
-  useEffect(() => {
-    updateOffset();
-  }, [updateOffset]);
-
-  useEffect(() => {
-    const handleResize = () => updateOffset();
-    window.addEventListener("resize", handleResize);
-    return () => {
-      window.removeEventListener("resize", handleResize);
-      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
-    };
-  }, [updateOffset]);
-
-  // Auto-scroll interval 3.2 detik (hanya aktif jika jumlah item > 1 untuk mencegah NaN % 0)
-  useEffect(() => {
-    if (isPaused || N <= 1) return;
-
-    const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % N);
-    }, 3200);
-
-    return () => clearInterval(interval);
-  }, [isPaused, N]);
-
-  const prevSlide = () => {
-    if (N <= 1) return;
-    setCurrentIndex((prev) => (prev === 0 ? N - 1 : prev - 1));
-  };
-
-  const nextSlide = () => {
-    if (N <= 1) return;
-    setCurrentIndex((prev) => (prev + 1) % N);
-  };
-
-  const goToSlide = (dotIndex: number) => {
-    if (N === 0) return;
-    setCurrentIndex(dotIndex);
-  };
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (resumeTimerRef.current) {
-      clearTimeout(resumeTimerRef.current);
-      resumeTimerRef.current = null;
-    }
-    setIsPaused(true);
-    touchStartX.current = e.touches[0].clientX;
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current !== null) {
-      const diff = e.changedTouches[0].clientX - touchStartX.current;
-      if (diff > 40) {
-        prevSlide();
-      } else if (diff < -40) {
-        nextSlide();
-      }
-    }
-    touchStartX.current = null;
-    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
-    resumeTimerRef.current = setTimeout(() => setIsPaused(false), 2000);
-  };
-
-  return (
-    <div
-      className="w-full max-w-[1380px] mx-auto px-1 sm:px-4 my-4 select-none"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
-      {/* Judul Bagian */}
-      <h3
-        className="text-lg sm:text-2xl md:text-3xl font-black uppercase tracking-wider text-[#FFB22C] text-center mb-2 sm:mb-3"
-        style={{ textShadow: "0 4px 25px rgba(255, 178, 44, 0.4)" }}
+      {/* Baris Slider dengan Tombol Navigasi */}
+      <div
+        className={`relative flex items-center justify-center ${
+          isStaf ? "gap-1 sm:gap-3 md:gap-5" : "gap-1.5 sm:gap-4 md:gap-6"
+        }`}
       >
-        STAF AHLI
-      </h3>
-
-      {/* Garis Distributor Penghubung ke 5 Card */}
-      <div className="w-full max-w-[340px] sm:max-w-3xl md:max-w-5xl lg:max-w-6xl mx-auto pointer-events-none mb-2 sm:mb-3">
-        <svg className="w-full h-8 sm:h-11" viewBox="0 0 1000 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <line x1="500" y1="0" x2="500" y2="14" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <line x1="100" y1="14" x2="900" y2="14" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <line x1="100" y1="14" x2="100" y2="48" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <line x1="300" y1="14" x2="300" y2="34" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <line x1="500" y1="14" x2="500" y2="20" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <line x1="700" y1="14" x2="700" y2="34" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <line x1="900" y1="14" x2="900" y2="48" stroke="#FFB22C" strokeWidth="2" style={{ filter: "drop-shadow(0 0 6px rgba(255,178,44,0.6))" }} />
-          <circle cx="100" cy="14" r="3" fill="#FFB22C" />
-          <circle cx="300" cy="14" r="3" fill="#FFB22C" />
-          <circle cx="500" cy="14" r="3.5" fill="#FFB22C" />
-          <circle cx="700" cy="14" r="3" fill="#FFB22C" />
-          <circle cx="900" cy="14" r="3" fill="#FFB22C" />
-        </svg>
-      </div>
-
-      {/* Baris Slider dengan Tombol Navigasi Kiri & Kanan */}
-      <div className="relative flex items-center justify-center gap-1 sm:gap-3 md:gap-5">
-        {/* Tombol Panah Kiri */}
         <button
+          type="button"
           onClick={prevSlide}
           aria-label="Sebelumnya"
-          className="z-30 w-7 h-7 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-[#202026] border border-[#FFB22C]/40 text-[#FFB22C] flex items-center justify-center hover:bg-[#FFB22C] hover:text-[#17171a] transition shadow-lg shrink-0 group active:scale-95"
+          className="z-30 w-7 h-7 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-[#202026] border border-[#FFB22C]/40 text-[#FFB22C] flex items-center justify-center hover:bg-[#FFB22C] hover:text-[#17171a] transition shadow-lg shrink-0 group active:scale-95 cursor-pointer"
         >
           <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
           </svg>
         </button>
 
-        {/* Viewport Track Carousel dengan Edge Masking Halus */}
         <div
           ref={containerRef}
-          className="relative overflow-hidden w-full max-w-[340px] sm:max-w-3xl md:max-w-5xl lg:max-w-6xl py-4 px-1"
+          className={`relative overflow-hidden w-full py-4 px-1 ${
+            isStaf
+              ? "max-w-[340px] sm:max-w-3xl md:max-w-5xl lg:max-w-6xl"
+              : "max-w-[290px] sm:max-w-xl md:max-w-3xl lg:max-w-4xl"
+          }`}
         >
-          {/* Subtle Side Fade Gradients for panoramic depth */}
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-8 sm:w-16 bg-gradient-to-r from-[#17171a] to-transparent z-25" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-8 sm:w-16 bg-gradient-to-l from-[#17171a] to-transparent z-25" />
+          <div className={`pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-[#17171a] to-transparent z-25 ${isStaf ? "w-8 sm:w-16" : "w-6 sm:w-12"}`} />
+          <div className={`pointer-events-none absolute inset-y-0 right-0 bg-gradient-to-l from-[#17171a] to-transparent z-25 ${isStaf ? "w-8 sm:w-16" : "w-6 sm:w-12"}`} />
 
-          {/* Continuous Sliding Track dengan Loop Kembali ke Awal */}
           <div
-            className="flex items-center gap-1.5 sm:gap-4 md:gap-5 lg:gap-6 will-change-transform"
+            className={`flex items-center will-change-transform ${
+              isStaf ? "gap-1.5 sm:gap-4 md:gap-5 lg:gap-6" : "gap-2 sm:gap-6 md:gap-8"
+            }`}
             style={{
               transform: `translateX(${trackOffset}px)`,
               transition: "transform 700ms cubic-bezier(0.22, 1, 0.36, 1)",
@@ -789,9 +501,23 @@ function StafAhliCarouselSection({
               const isCenter = distance === 0;
               const isInner = distance === 1;
               const isOuter = distance === 2;
+              const stepClass = isStaf
+                ? isCenter
+                  ? "mt-0"
+                  : isInner
+                  ? "mt-2 sm:mt-0"
+                  : isOuter
+                  ? "mt-4 sm:mt-0"
+                  : "mt-6 sm:mt-0"
+                : "";
 
-              // Step class untuk efek bertingkat estetik
-              const stepClass = isCenter ? "mt-0" : isInner ? "mt-2 sm:mt-0" : isOuter ? "mt-4 sm:mt-0" : "mt-6 sm:mt-0";
+              const scaleClass = isCenter
+                ? "z-30 scale-105 sm:scale-110 opacity-100 drop-shadow-[0_12px_28px_rgba(255,178,44,0.45)] ring-1.5 ring-[#FFB22C] rounded-2xl"
+                : isInner
+                ? "z-20 scale-[0.93] sm:scale-[0.96] opacity-80 sm:opacity-90"
+                : isStaf && isOuter
+                ? "z-10 scale-[0.85] sm:scale-[0.88] opacity-55 sm:opacity-65"
+                : "z-0 scale-[0.8] opacity-30";
 
               return (
                 <div
@@ -800,15 +526,11 @@ function StafAhliCarouselSection({
                     cardRefs.current[idx] = el;
                   }}
                   onClick={() => setCurrentIndex(idx)}
-                  className={`relative shrink-0 cursor-pointer transition-all duration-700 ease-out ${stepClass} ${
-                    isCenter
-                      ? "z-30 scale-105 sm:scale-110 opacity-100 drop-shadow-[0_12px_28px_rgba(255,178,44,0.45)] ring-1.5 ring-[#FFB22C] rounded-2xl"
-                      : isInner
-                      ? "z-20 scale-[0.93] sm:scale-[0.96] opacity-80 sm:opacity-90"
-                      : isOuter
-                      ? "z-10 scale-[0.85] sm:scale-[0.88] opacity-55 sm:opacity-65"
-                      : "z-0 scale-[0.78] sm:scale-[0.8] opacity-20 sm:opacity-30"
-                  } w-[100px] sm:w-[155px] md:w-[185px] lg:w-[205px]`}
+                  className={`relative shrink-0 cursor-pointer transition-all duration-700 ease-out ${stepClass} ${scaleClass} ${
+                    isStaf
+                      ? "w-[100px] sm:w-[155px] md:w-[185px] lg:w-[205px]"
+                      : "w-[115px] sm:w-[170px] md:w-[205px] lg:w-[225px]"
+                  }`}
                 >
                   <PersonCard
                     name={item.name}
@@ -823,11 +545,11 @@ function StafAhliCarouselSection({
           </div>
         </div>
 
-        {/* Tombol Panah Kanan */}
         <button
+          type="button"
           onClick={nextSlide}
           aria-label="Selanjutnya"
-          className="z-30 w-7 h-7 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-[#202026] border border-[#FFB22C]/40 text-[#FFB22C] flex items-center justify-center hover:bg-[#FFB22C] hover:text-[#17171a] transition shadow-lg shrink-0 group active:scale-95"
+          className="z-30 w-7 h-7 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-[#202026] border border-[#FFB22C]/40 text-[#FFB22C] flex items-center justify-center hover:bg-[#FFB22C] hover:text-[#17171a] transition shadow-lg shrink-0 group active:scale-95 cursor-pointer"
         >
           <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
@@ -835,14 +557,15 @@ function StafAhliCarouselSection({
         </button>
       </div>
 
-      {/* Indikator Titik (Dots) */}
-      <div className="flex justify-center items-center gap-1.5 mt-4 sm:mt-5">
+      {/* Indikator Titik */}
+      <div className="flex justify-center items-center gap-1.5 mt-4 sm:mt-5 flex-wrap">
         {items.map((_, i) => (
           <button
             key={i}
-            onClick={() => goToSlide(i)}
+            type="button"
+            onClick={() => setCurrentIndex(i)}
             aria-label={`Ke slide ${i + 1}`}
-            className={`h-1.5 sm:h-2 rounded-full transition-all duration-400 ${
+            className={`h-1.5 sm:h-2 rounded-full transition-all duration-400 cursor-pointer ${
               i === currentIndex
                 ? "w-6 sm:w-8 bg-[#FFB22C] shadow-[0_0_10px_rgba(255,178,44,0.7)]"
                 : "w-1.5 sm:w-2 bg-zinc-600 hover:bg-zinc-400"
@@ -1068,47 +791,6 @@ export function SumberDayaView({
       className="relative text-white selection:bg-[#FFB22C] selection:text-[#1b1b1f] pb-6 sm:pb-8 overflow-hidden w-full max-w-[100vw]"
       style={{ background: BG }}
     >
-      {/* Keyframes Animasi */}
-      <style>{`
-        @keyframes pr-twinkle {
-          0%, 100% { opacity: 0.3; transform: scale(0.85); }
-          50%      { opacity: 1;   transform: scale(1.2); }
-        }
-        @keyframes pr-float {
-          0%, 100% { transform: translateY(0); opacity: 0.8; }
-          50%      { transform: translateY(-10px); opacity: 1; }
-        }
-        @keyframes pr-glow {
-          0%, 100% { opacity: 0.2; transform: scale(1); }
-          50%      { opacity: 0.35; transform: scale(1.05); }
-        }
-        @keyframes pr-slideInRight {
-          0% {
-            opacity: 0;
-            transform: translateX(28px) scale(0.96);
-          }
-          100% {
-            opacity: 1;
-            transform: translateX(0) scale(1);
-          }
-        }
-        @keyframes pr-slideInLeft {
-          0% {
-            opacity: 0;
-            transform: translateX(-28px) scale(0.96);
-          }
-          100% {
-            opacity: 1;
-            transform: translateX(0) scale(1);
-          }
-        }
-
-        @keyframes fadeIn {
-          from { opacity: 0; transform: scale(0.97); }
-          to   { opacity: 1; transform: scale(1); }
-        }
-      `}</style>
-
       {/* Ambient Glow Latar Belakang (Clipped so it NEVER extends container height) */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden -z-10">
         <div
@@ -1336,7 +1018,7 @@ export function SumberDayaView({
           <Sparkle className="top-4 right-[12%]" size={18} delay={1.5} float />
 
           {kadepItems.length > 0 ? (
-            <KadepCarouselSection items={kadepItems} />
+            <MemberCarouselSection title="KEPALA DEPARTEMEN" items={kadepItems} variant="kadep" />
           ) : (
             <div className="max-w-xl mx-auto rounded-2xl border border-dashed border-white/15 bg-[#202026]/50 p-6 text-center">
               <h3 className="text-base sm:text-xl font-black uppercase tracking-wider text-[#FFB22C]">
@@ -1357,7 +1039,7 @@ export function SumberDayaView({
           <Sparkle className="top-4 left-[10%]" size={18} delay={0.9} float />
 
           {stafItems.length > 0 ? (
-            <StafAhliCarouselSection items={stafItems} />
+            <MemberCarouselSection title="STAF AHLI" items={stafItems} variant="staf" />
           ) : (
             <div className="max-w-xl mx-auto rounded-2xl border border-dashed border-white/15 bg-[#202026]/50 p-6 text-center">
               <h3 className="text-base sm:text-xl font-black uppercase tracking-wider text-[#FFB22C]">

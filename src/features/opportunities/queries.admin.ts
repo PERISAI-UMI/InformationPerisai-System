@@ -1,8 +1,26 @@
-import prisma, { batchRead } from "@/lib/db";
+import prisma, { batchRead, type SqlArg } from "@/lib/db";
 
-export async function getAdminOpportunities({ page = 1, pageSize = 8 } = {}) {
+export async function getAdminOpportunities({
+  page = 1,
+  pageSize = 8,
+  search = "",
+}: {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+} = {}) {
   const safePage = Math.max(1, Number.isFinite(page) ? page : 1);
   const skip = (safePage - 1) * pageSize;
+  const q = search.trim();
+
+  const whereArgs: SqlArg[] = [];
+  const whereSql = q
+    ? (() => {
+        const like = `%${q}%`;
+        whereArgs.push(like, like, like);
+        return `WHERE (nama_kompetisi LIKE ? OR penyelenggara LIKE ? OR kategori LIKE ?)`;
+      })()
+    : "";
 
   const [items, countRows] = await batchRead([
     {
@@ -10,12 +28,14 @@ export async function getAdminOpportunities({ page = 1, pageSize = 8 } = {}) {
                    SUBSTR(COALESCE(deskripsi, ''), 1, 300) AS deskripsi,
                    kategori, deadline_pendaftaran, link_pendaftaran, link_poster, status, created_at
             FROM T_Kompetisi
+            ${whereSql}
             ORDER BY id_kompetisi DESC
             LIMIT ? OFFSET ?`,
-      args: [pageSize, skip],
+      args: [...whereArgs, pageSize, skip],
     },
     {
-      sql: `SELECT COUNT(*) AS cnt FROM T_Kompetisi`,
+      sql: `SELECT COUNT(*) AS cnt FROM T_Kompetisi ${whereSql}`,
+      args: whereArgs,
     },
   ]);
 

@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   title: "Tentang UKM PERISAI UMI — Profil, Sejarah, Visi, Misi & Struktur",
   description:
     "Profil lengkap, sejarah pendirian 5 Mei 2015, visi, misi, dan struktur fungsionaris UKM PERISAI Universitas Muslim Indonesia.",
+  alternates: { canonical: "/tentang" },
 };
 
 export const revalidate = 300;

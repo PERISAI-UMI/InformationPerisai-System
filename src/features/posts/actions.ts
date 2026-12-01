@@ -6,7 +6,6 @@ import { hasPermission } from "@/lib/permissions";
 import { slugify, generateUniqueSlug } from "@/lib/slug";
 import { writeAuditLog } from "@/lib/audit";
 import { postSchema, type PostInput } from "./schema";
-import { invalidatePostsCache } from "./queries.public";
 import type { ActionResponse } from "@/types";
 import { revalidatePath } from "next/cache";
 
@@ -50,7 +49,6 @@ export async function createPostAction(data: PostInput): Promise<ActionResponse>
       details: { title: post.judul },
     });
 
-    invalidatePostsCache();
     revalidatePath("/");
     revalidatePath("/kabar");
     revalidatePath("/activity");
@@ -108,7 +106,6 @@ export async function updatePostAction(id: string, data: PostInput): Promise<Act
       details: { title: updated.judul, status: updated.status },
     });
 
-    invalidatePostsCache();
     revalidatePath("/");
     revalidatePath("/kabar");
     revalidatePath("/activity");
@@ -141,7 +138,6 @@ export async function deletePostAction(id: string): Promise<ActionResponse> {
       details: existing ? { title: existing.judul } : undefined,
     });
 
-    invalidatePostsCache();
     revalidatePath("/");
     revalidatePath("/kabar");
     revalidatePath("/activity");

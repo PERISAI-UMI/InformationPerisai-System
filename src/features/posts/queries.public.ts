@@ -33,10 +33,6 @@ export interface PublishedPostsResult {
   categories: Array<{ name: string; count: number }>;
 }
 
-export function invalidatePostsCache(): void {
-  // No-op: ISR + R2 cache diinvalidasi via revalidatePath di server actions
-}
-
 export const getPublishedPosts = cache(async function getPublishedPosts({
   page = 1,
   pageSize = 9,
@@ -193,7 +189,7 @@ export const getPublishedPostBySlug = cache(async function getPublishedPostBySlu
         slug: String(rp.slug || ""),
         category: String(rp.kategori || "Berita"),
         excerpt,
-        coverImageUrl: rp.foto_cover ? String(rp.foto_cover) : "/og-default.jpg",
+        coverImageUrl: rp.foto_cover ? String(rp.foto_cover) : "/og-default.webp",
         publishedAt: parseDate(rp.tanggal_publish as number | null)?.toISOString() || null,
         department: rp.dept_id ? { id: String(rp.dept_id), name: deptName || "" } : null,
         author: { name: deptName || "Pengurus PERISAI UMI" },

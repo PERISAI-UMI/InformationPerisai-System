@@ -6,7 +6,6 @@ import { hasPermission } from "@/lib/permissions";
 import { slugify, generateUniqueSlug } from "@/lib/slug";
 import { writeAuditLog } from "@/lib/audit";
 import { opportunitySchema, type OpportunityInput } from "./schema";
-import { invalidateOpportunitiesCache } from "./queries.public";
 import type { ActionResponse } from "@/types";
 import { revalidatePath } from "next/cache";
 
@@ -56,7 +55,6 @@ export async function createOpportunityAction(data: OpportunityInput): Promise<A
       details: { title: opp.namaKompetisi },
     });
 
-    invalidateOpportunitiesCache();
     revalidatePath("/");
     revalidatePath("/peluang");
     revalidatePath("/competition");
@@ -113,7 +111,6 @@ export async function updateOpportunityAction(id: string, data: OpportunityInput
       details: { title: updated.namaKompetisi },
     });
 
-    invalidateOpportunitiesCache();
     revalidatePath("/");
     revalidatePath("/peluang");
     revalidatePath("/competition");
@@ -148,7 +145,6 @@ export async function deleteOpportunityAction(id: string): Promise<ActionRespons
       details: existing ? { title: existing.namaKompetisi } : undefined,
     });
 
-    invalidateOpportunitiesCache();
     revalidatePath("/");
     revalidatePath("/peluang");
     revalidatePath("/competition");

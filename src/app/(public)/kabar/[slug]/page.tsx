@@ -24,6 +24,7 @@ export async function generateMetadata({
   return {
     title: `${post.title} — UKM PERISAI UMI`,
     description: post.excerpt || `Dokumentasi dan publikasi ilmiah UKM PERISAI UMI: ${post.title}`,
+    alternates: { canonical: `/kabar/${post.slug}` },
   };
 }
 
@@ -41,6 +42,8 @@ export default async function KabarDetailPage({
 
   const coverImage = post.coverImageUrl || "/og-default.webp";
   const authorName = post.department?.name || post.author?.name || "Pengurus PERISAI UMI";
+  const appBaseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://perisai-umi.com").replace(/\/+$/, "");
+  const articleUrl = `${appBaseUrl}/kabar/${post.slug}`;
 
   return (
     <div className="relative min-h-screen bg-[#1b1b1f] text-white selection:bg-[#FFB22C] selection:text-[#1b1b1f]">
@@ -134,7 +137,7 @@ export default async function KabarDetailPage({
           </div>
           <div className="flex items-center gap-3">
             <a
-              href={`https://wa.me/?text=${encodeURIComponent(post.title + " - ")}`}
+              href={`https://wa.me/?text=${encodeURIComponent(`${post.title} — ${articleUrl}`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-zinc-200 hover:border-[#FFB22C] hover:text-[#FFB22C] transition"
@@ -142,7 +145,7 @@ export default async function KabarDetailPage({
               WhatsApp
             </a>
             <a
-              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}`}
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(articleUrl)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-zinc-200 hover:border-[#FFB22C] hover:text-[#FFB22C] transition"

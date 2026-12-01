@@ -2,13 +2,14 @@ import Link from "next/link";
 import { getAdminWorkPrograms } from "@/features/work-programs/queries.admin";
 import { WorkProgramTable } from "@/features/work-programs/components/WorkProgramTable";
 import { Pagination } from "@/components/common/Pagination";
+import { AdminSearchBar } from "@/components/common/AdminSearchBar";
 import { requirePermission } from "@/lib/permissions.server";
 import { hasPermission } from "@/lib/permissions";
 
 export default async function AdminWorkProgramsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
   const session = await requirePermission("programs:read");
   const user = session.user;
@@ -16,9 +17,9 @@ export default async function AdminWorkProgramsPage({
   const canUpdate = hasPermission(user, "programs:update");
   const canDelete = hasPermission(user, "programs:delete");
 
-  const { page: pageStr } = await searchParams;
+  const { page: pageStr, q: search } = await searchParams;
   const page = parseInt(pageStr || "1", 10);
-  const data = await getAdminWorkPrograms({ page });
+  const data = await getAdminWorkPrograms({ page, search });
 
   return (
     <div className="space-y-6">
@@ -42,6 +43,12 @@ export default async function AdminWorkProgramsPage({
         )}
       </div>
 
+      <AdminSearchBar
+        placeholder="Cari nama program kerja atau departemen..."
+        totalCount={data.total}
+        countLabel="proker"
+      />
+
       <WorkProgramTable
         programs={data.items.map((p) => ({
           id: p.id,
@@ -59,7 +66,12 @@ export default async function AdminWorkProgramsPage({
       <Pagination
         currentPage={data.page}
         totalPages={data.totalPages}
-        createPageUrl={(p) => `/admin/work-programs?page=${p}`}
+        createPageUrl={(p) => {
+          const params = new URLSearchParams();
+          if (search) params.set("q", search);
+          params.set("page", String(p));
+          return `/admin/work-programs?${params.toString()}`;
+        }}
       />
     </div>
   );

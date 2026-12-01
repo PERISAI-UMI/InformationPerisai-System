@@ -15,10 +15,6 @@ export interface PublicMemberItem {
 
 let cachedMembers: { data: PublicMemberItem[]; expiry: number } | null = null;
 
-export function invalidateMembersCache(): void {
-  cachedMembers = null;
-}
-
 export const getPublicActiveMembers = cache(async function getPublicActiveMembers(): Promise<PublicMemberItem[]> {
   try {
     // Eksekusi Pembina & Fungsionaris dalam 1 single HTTP pipeline roundtrip ke Turso

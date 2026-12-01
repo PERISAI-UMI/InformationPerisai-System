@@ -24,6 +24,7 @@ export async function generateMetadata({
   return {
     title: `${opp.title} — UKM PERISAI UMI`,
     description: `Informasi perlombaan dan beasiswa: ${opp.title} diselenggarakan oleh ${opp.organizer}.`,
+    alternates: { canonical: `/peluang/${opp.slug}` },
   };
 }
 

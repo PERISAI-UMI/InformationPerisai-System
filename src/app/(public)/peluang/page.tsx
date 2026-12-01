@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Competition & Peluang Riset Mahasiswa — UKM PERISAI UMI",
   description:
     "Direktori informasi perlombaan karya tulis ilmiah, PKM Kemendikbudristek, PIMNAS, hibah inovasi, konferensi internasional, dan beasiswa mahasiswa berprestasi.",
+  alternates: { canonical: "/peluang" },
 };
 
 export const revalidate = 300;

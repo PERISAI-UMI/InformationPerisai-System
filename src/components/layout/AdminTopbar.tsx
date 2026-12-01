@@ -1,13 +1,36 @@
+"use client";
+
 import Link from "next/link";
 import type { AuthUser } from "@/types";
 import { AdminNotificationBell } from "./AdminNotificationBell";
 
-export function AdminTopbar({ user }: { user?: AuthUser }) {
+export function AdminTopbar({
+  user,
+  unreadCount = 0,
+  onMenuClick,
+}: {
+  user?: AuthUser;
+  unreadCount?: number;
+  onMenuClick?: () => void;
+}) {
   const initial = user?.name ? user.name.charAt(0).toUpperCase() : "P";
 
   return (
-    <header className="flex h-16 w-full items-center justify-between border-b border-white/10 bg-[#1a1a20]/90 backdrop-blur-xl px-5 sm:px-8 z-20">
-      <div className="flex items-center gap-4">
+    <header className="flex h-16 w-full items-center justify-between border-b border-white/10 bg-[#1a1a20]/90 backdrop-blur-xl px-4 sm:px-8 z-20 shrink-0">
+      <div className="flex items-center gap-2.5 sm:gap-4">
+        {onMenuClick && (
+          <button
+            type="button"
+            onClick={onMenuClick}
+            aria-label="Buka menu navigasi admin"
+            className="lg:hidden flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-zinc-200 hover:border-[#FFB22C]/40 hover:text-[#FFB22C] transition cursor-pointer"
+          >
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        )}
+
         <Link
           href="/"
           target="_blank"
@@ -21,9 +44,9 @@ export function AdminTopbar({ user }: { user?: AuthUser }) {
         </Link>
       </div>
 
-      <div className="flex items-center gap-3 sm:gap-4">
-        {/* Notification Bell */}
-        <AdminNotificationBell />
+      <div className="flex items-center gap-2.5 sm:gap-4">
+        {/* Notification Bell terhubung ke jumlah pesan masuk belum dibaca */}
+        <AdminNotificationBell initialUnreadCount={unreadCount} />
         {user ? (
           <div className="flex items-center gap-3.5">
             <div className="flex items-center gap-2.5">

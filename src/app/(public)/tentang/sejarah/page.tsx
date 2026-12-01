@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getPublicSettings } from "@/features/settings/queries.public";
+import { Sparkle } from "@/app/(public)/_components/visuals";
 
 export const revalidate = 300;
 
@@ -7,7 +8,10 @@ export const metadata: Metadata = {
   title: "Sejarah PERISAI UMI — Pusat Pengembangan Riset Mahasiswa",
   description:
     "Rekam jejak pendirian, awal berdiri, serta perkembangan dan kontribusi UKM PERISAI Universitas Muslim Indonesia.",
+  alternates: { canonical: "/tentang/sejarah" },
 };
+
+const BG = "#17171a";
 
 const DEFAULT_HISTORY_CONTENT =
   "PERISAI UMI merupakan Unit Kegiatan Mahasiswa (UKM) resmi Universitas Muslim Indonesia yang berfokus pada pengembangan penalaran, riset, inovasi, dan kompetisi ilmiah. UKM ini lahir sebagai respon atas meningkatnya kebutuhan mahasiswa UMI untuk memiliki wadah pembinaan yang terarah dalam karya tulis ilmiah, PKM, penelitian, dan pengembangan teknologi.";
@@ -18,39 +22,6 @@ const DEFAULT_FOUNDATION_POINTS = [
   "Mempersiapkan kader peneliti dan inovator unggul",
   "Mengembangkan inovasi di bidang teknologi dan penelitian sosial",
 ];
-
-const GOLD = "#FFB22C";
-const BG = "#17171a";
-
-/* ------------------------------------------------------------------ */
-/* Bintang 4-sudut (Sparkle) beranimasi ala dashboard                  */
-/* ------------------------------------------------------------------ */
-function Sparkle({
-  className = "",
-  size = 20,
-  delay = 0,
-  float = false,
-}: {
-  className?: string;
-  size?: number;
-  delay?: number;
-  float?: boolean;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={`pointer-events-none absolute z-10 ${className}`}
-      style={{
-        animation: `${float ? "pr-float 5.5s" : "pr-twinkle 3s"} ease-in-out ${delay}s infinite`,
-        filter: `drop-shadow(0 0 7px ${GOLD}99)`,
-      }}
-    >
-      <svg width={size} height={size} viewBox="0 0 24 24" fill={GOLD}>
-        <path d="M12 0C12.6 7 17 11.4 24 12C17 12.6 12.6 17 12 24C11.4 17 7 12.6 0 12C7 11.4 11.4 7 12 0Z" />
-      </svg>
-    </span>
-  );
-}
 
 export default async function SejarahPage() {
   const settings = await getPublicSettings();
@@ -72,22 +43,6 @@ export default async function SejarahPage() {
       className="relative text-white selection:bg-[#FFB22C] selection:text-[#1b1b1f] pb-6 sm:pb-8 overflow-hidden w-full max-w-[100vw]"
       style={{ background: BG }}
     >
-      {/* Keyframes Animasi */}
-      <style>{`
-        @keyframes pr-twinkle {
-          0%, 100% { opacity: 0.3; transform: scale(0.85); }
-          50%      { opacity: 1;   transform: scale(1.2); }
-        }
-        @keyframes pr-float {
-          0%, 100% { transform: translateY(0); opacity: 0.8; }
-          50%      { transform: translateY(-10px); opacity: 1; }
-        }
-        @keyframes pr-glow {
-          0%, 100% { opacity: 0.2; transform: scale(1); }
-          50%      { opacity: 0.35; transform: scale(1.05); }
-        }
-      `}</style>
-
       {/* Ambient Glow di Latar Belakang (Clipped so it NEVER extends container height) */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden -z-10">
         <div

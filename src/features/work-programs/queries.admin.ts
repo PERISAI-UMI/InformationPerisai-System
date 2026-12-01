@@ -1,8 +1,32 @@
-import prisma, { batchRead } from "@/lib/db";
+import prisma, { batchRead, type SqlArg } from "@/lib/db";
 
-export async function getAdminWorkPrograms({ page = 1, pageSize = 8 } = {}) {
+export async function getAdminWorkPrograms({
+  page = 1,
+  pageSize = 8,
+  search = "",
+}: {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+} = {}) {
   const safePage = Math.max(1, Number.isFinite(page) ? page : 1);
   const skip = (safePage - 1) * pageSize;
+  const q = search.trim();
+
+  const whereArgs: SqlArg[] = [];
+  const whereSql = q
+    ? (() => {
+        const like = `%${q}%`;
+        whereArgs.push(like, like, like);
+        return `WHERE (pr.nama_proker LIKE ? OR pr.deskripsi LIKE ? OR d.nama_departemen LIKE ?)`;
+      })()
+    : "";
+
+  const baseFrom = `
+    FROM T_Proker pr
+    LEFT JOIN M_Departemen d ON d.id_departemen = pr.id_departemen
+    LEFT JOIN M_Periode pe ON pe.id_periode = pr.id_periode
+  `;
 
   // 1 single HTTP pipeline roundtrip (menggantikan 4 query nested Prisma sekuensial)
   const [items, countRows] = await batchRead([
@@ -13,15 +37,15 @@ export async function getAdminWorkPrograms({ page = 1, pageSize = 8 } = {}) {
               pr.foto_cover, pr.foto_dokumentasi, pr.created_at,
               d.nama_departemen AS dept_name, d.singkatan AS dept_code,
               pe.id_periode AS period_id, pe.nama_periode AS period_name
-            FROM T_Proker pr
-            LEFT JOIN M_Departemen d ON d.id_departemen = pr.id_departemen
-            LEFT JOIN M_Periode pe ON pe.id_periode = pr.id_periode
+            ${baseFrom}
+            ${whereSql}
             ORDER BY pr.urutan ASC, pr.id_proker DESC
             LIMIT ? OFFSET ?`,
-      args: [pageSize, skip],
+      args: [...whereArgs, pageSize, skip],
     },
     {
-      sql: `SELECT COUNT(*) AS cnt FROM T_Proker`,
+      sql: `SELECT COUNT(*) AS cnt ${baseFrom} ${whereSql}`,
+      args: whereArgs,
     },
   ]);
 

@@ -22,10 +22,6 @@ export interface PublicDepartmentItem {
 
 let cachedDepartments: { data: PublicDepartmentItem[]; expiry: number } | null = null;
 
-export function invalidateDepartmentsCache(): void {
-  cachedDepartments = null;
-}
-
 export const getPublicDepartments = cache(async function getPublicDepartments(): Promise<PublicDepartmentItem[]> {
   try {
     // 1 single HTTP pipeline untuk departemen + proker + agregasi jumlah pengurus aktif

@@ -156,67 +156,6 @@ export default async function HomePage() {
       className="relative overflow-hidden text-white selection:bg-[#FFB22C] selection:text-[#1b1b1f]"
       style={{ background: BG }}
     >
-      {/* Keyframes animasi */}
-      <style>{`
-        @keyframes pr-twinkle {
-          0%, 100% { opacity: .45; transform: scale(.75) rotate(0deg); }
-          50%      { opacity: 1;   transform: scale(1.25) rotate(25deg); }
-        }
-        @keyframes pr-float {
-          0%, 100% { transform: translateY(0) rotate(0deg) scale(1); opacity: .9; }
-          50%      { transform: translateY(-14px) rotate(20deg) scale(1.15); opacity: 1; }
-        }
-        @keyframes pr-flow {
-          from { stroke-dashoffset: 0.1; }
-          to   { stroke-dashoffset: -0.9; }
-        }
-        @keyframes pr-glow {
-          0%, 100% { opacity: .55; }
-          50%      { opacity: .9; }
-        }
-        @keyframes pr-marquee {
-          0% { transform: translateX(0%); }
-          100% { transform: translateX(-50%); }
-        }
-        @keyframes pr-shimmer {
-          0% { transform: translateX(-120%); }
-          100% { transform: translateX(250%); }
-        }
-        .pr-marquee-track {
-          display: flex;
-          width: max-content;
-          animation: pr-marquee 70s linear infinite;
-          will-change: transform;
-        }
-        .pr-marquee-track:hover {
-          animation-play-state: paused;
-        }
-        .pr-marquee-track-alt {
-          display: flex;
-          width: max-content;
-          animation: pr-marquee 80s linear infinite;
-          will-change: transform;
-        }
-        .pr-marquee-track-alt:hover {
-          animation-play-state: paused;
-        }
-        /* Sembunyikan scrollbar di browser */
-        html, body {
-          scrollbar-width: none !important;
-          -ms-overflow-style: none !important;
-        }
-        html::-webkit-scrollbar, body::-webkit-scrollbar {
-          display: none !important;
-          width: 0 !important;
-          height: 0 !important;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          [style*="pr-"], path[style*="pr-"], .pr-marquee-track, .pr-marquee-track-alt {
-            animation: none !important;
-          }
-        }
-      `}</style>
-
       {/* Ambient glow oranye */}
       <div
         className="pointer-events-none absolute -left-24 top-24 h-72 w-48 rounded-full blur-3xl"

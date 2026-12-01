@@ -222,12 +222,6 @@ export function SettingsForm({
     );
   };
 
-  const handleTogglePublic = (key: string, isPublic: boolean) => {
-    setSettings((prev) =>
-      prev.map((item) => (item.key === key ? { ...item, isPublic } : item))
-    );
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -306,16 +300,6 @@ export function SettingsForm({
               {meta.description}
             </p>
           </div>
-
-          <label className="flex items-center gap-1.5 text-xs text-zinc-400 cursor-pointer select-none shrink-0 pt-0.5 hover:text-zinc-200 transition-colors">
-            <input
-              type="checkbox"
-              checked={item.isPublic}
-              onChange={(e) => handleTogglePublic(item.key, e.target.checked)}
-              className="rounded border-white/20 bg-[#16161a] text-[#FFB22C] accent-[#FFB22C] focus:ring-[#FFB22C] h-4 w-4"
-            />
-            <span>Publik</span>
-          </label>
         </div>
 
         <div className="pt-1">
@@ -382,16 +366,6 @@ export function SettingsForm({
                   Tautan video profil resmi YouTube tahunan (mendukung format link pendek https://youtu.be/..., reguler watch?v=..., embed, maupun iframe). Video ini langsung terhubung ke pemutar video di beranda utama website.
                 </p>
               </div>
-
-              <label className="flex items-center gap-2 text-xs text-zinc-300 font-medium cursor-pointer select-none shrink-0 pt-0.5">
-                <input
-                  type="checkbox"
-                  checked={videoSetting.isPublic}
-                  onChange={(e) => handleTogglePublic(videoSetting.key, e.target.checked)}
-                  className="rounded border-white/20 bg-[#16161a] text-[#FFB22C] accent-[#FFB22C] focus:ring-[#FFB22C] h-4 w-4"
-                />
-                <span>Publik</span>
-              </label>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">

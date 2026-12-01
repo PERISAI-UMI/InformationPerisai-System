@@ -23,9 +23,13 @@ interface NavSection {
 export function AdminSidebar({
   user,
   userRole,
+  onNavigate,
+  onClose,
 }: {
   user?: AuthUser | null;
   userRole?: string;
+  onNavigate?: () => void;
+  onClose?: () => void;
 }) {
   const pathname = usePathname();
   const [pendingHref, setPendingHref] = useState<string | null>(null);
@@ -202,9 +206,9 @@ export function AdminSidebar({
     <aside className="w-64 shrink-0 border-r border-white/10 bg-[#1a1a20] flex flex-col justify-between h-screen sticky top-0 overflow-y-auto no-scrollbar">
       <div>
         {/* Brand Header */}
-        <div className="flex h-16 items-center px-6 border-b border-white/10">
-          <Link href="/admin" className="flex items-center gap-3 group">
-            <div className="relative h-9 w-9 rounded-xl bg-[#FFB22C]/10 border border-[#FFB22C]/30 flex items-center justify-center p-1.5 shadow-[0_0_15px_rgba(255,178,44,0.15)] group-hover:scale-105 transition-transform">
+        <div className="flex h-16 items-center justify-between px-5 border-b border-white/10">
+          <Link href="/admin" onClick={onNavigate} className="flex items-center gap-3 group min-w-0">
+            <div className="relative h-9 w-9 shrink-0 rounded-xl bg-[#FFB22C]/10 border border-[#FFB22C]/30 flex items-center justify-center p-1.5 shadow-[0_0_15px_rgba(255,178,44,0.15)] group-hover:scale-105 transition-transform">
               <Image
                 src="/logoperisaii.webp"
                 alt="PERISAI UMI"
@@ -214,15 +218,25 @@ export function AdminSidebar({
                 priority
               />
             </div>
-            <div>
-              <span className="font-extrabold text-sm tracking-wide text-white block leading-tight">
+            <div className="min-w-0">
+              <span className="font-extrabold text-sm tracking-wide text-white block leading-tight truncate">
                 PANEL PERISAI
               </span>
-              <span className="text-[10px] uppercase font-bold text-[#FFB22C] tracking-wider block">
+              <span className="text-[10px] uppercase font-bold text-[#FFB22C] tracking-wider block truncate">
                 UKM PERISAI UMI
               </span>
             </div>
           </Link>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup menu"
+              className="lg:hidden ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-300 hover:text-white hover:border-[#FFB22C]/40 transition cursor-pointer"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
         {/* Navigation Groups */}
@@ -258,6 +272,7 @@ export function AdminSidebar({
                         prefetch={false}
                         onClick={() => {
                           if (pathname !== item.href) setPendingHref(item.href);
+                          onNavigate?.();
                         }}
                         className={cn(
                           "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-bold transition-all duration-200",

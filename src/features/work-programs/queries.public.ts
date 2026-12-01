@@ -26,10 +26,6 @@ export interface PublicWorkProgramItem {
 
 let cachedWorkPrograms: { data: PublicWorkProgramItem[]; expiry: number; key: string } | null = null;
 
-export function invalidateWorkProgramsCache(): void {
-  cachedWorkPrograms = null;
-}
-
 interface RawProkerRow {
   id_proker: number;
   nama_proker: string;

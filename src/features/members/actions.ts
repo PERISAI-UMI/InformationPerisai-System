@@ -5,8 +5,6 @@ import { getSession } from "@/lib/auth";
 import { hasPermission } from "@/lib/permissions";
 import { writeAuditLog } from "@/lib/audit";
 import { memberSchema, type MemberInput } from "./schema";
-import { invalidateMembersCache } from "./queries.public";
-import { invalidateStatisticsCache } from "@/features/statistics/queries.public";
 import type { ActionResponse } from "@/types";
 import { revalidatePath } from "next/cache";
 
@@ -80,8 +78,6 @@ export async function createMemberAction(data: MemberInput): Promise<ActionRespo
       details: { name: anggota.namaLengkap, role: parsed.data.roleOrTitle },
     });
 
-    invalidateMembersCache();
-    invalidateStatisticsCache();
     revalidatePath("/");
     revalidatePath("/tentang");
     revalidatePath("/tentang/sumber-daya");
@@ -159,8 +155,6 @@ export async function updateMemberAction(id: string, data: MemberInput): Promise
       details: { name: parsed.data.name, role: parsed.data.roleOrTitle },
     });
 
-    invalidateMembersCache();
-    invalidateStatisticsCache();
     revalidatePath("/");
     revalidatePath("/tentang");
     revalidatePath("/tentang/sumber-daya");
@@ -195,8 +189,6 @@ export async function deleteMemberAction(id: string): Promise<ActionResponse> {
       details: existing?.anggota ? { name: existing.anggota.namaLengkap } : undefined,
     });
 
-    invalidateMembersCache();
-    invalidateStatisticsCache();
     revalidatePath("/");
     revalidatePath("/tentang");
     revalidatePath("/tentang/sumber-daya");

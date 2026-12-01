@@ -1,19 +1,39 @@
-import prisma, { batchRead } from "@/lib/db";
+import prisma, { batchRead, type SqlArg } from "@/lib/db";
 
-export async function getAdminGallery({ page = 1, pageSize = 24 } = {}) {
+export async function getAdminGallery({
+  page = 1,
+  pageSize = 24,
+  search = "",
+}: {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+} = {}) {
   const safePage = Math.max(1, Number.isFinite(page) ? page : 1);
   const skip = (safePage - 1) * pageSize;
+  const q = search.trim();
+
+  const whereArgs: SqlArg[] = [];
+  const whereSql = q
+    ? (() => {
+        const like = `%${q}%`;
+        whereArgs.push(like, like);
+        return `WHERE (nama_berkas LIKE ? OR alt_text LIKE ?)`;
+      })()
+    : "";
 
   const [itemsRaw, countRows] = await batchRead([
     {
       sql: `SELECT id_media, kunci_penyimpanan, nama_berkas, tipe_mime, ukuran_byte, alt_text, created_at, url
             FROM T_Media
+            ${whereSql}
             ORDER BY created_at DESC
             LIMIT ? OFFSET ?`,
-      args: [pageSize, skip],
+      args: [...whereArgs, pageSize, skip],
     },
     {
-      sql: `SELECT COUNT(*) AS cnt FROM T_Media`,
+      sql: `SELECT COUNT(*) AS cnt FROM T_Media ${whereSql}`,
+      args: whereArgs,
     },
   ]);
 

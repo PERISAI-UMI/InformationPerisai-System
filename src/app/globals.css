@@ -48,21 +48,28 @@ body {
   color: #282F44;
 }
 
-/* Sembunyikan seluruh scrollbar di browser secara universal tanpa mematikan scrolling */
-html,
-body,
+/* Slim Obsidian-Gold scrollbar yang tetap usable di desktop & modal */
 * {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 178, 44, 0.3) transparent;
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar,
 *::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-  background: transparent !important;
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 178, 44, 0.28);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 178, 44, 0.55);
 }
 
 .no-scrollbar {
@@ -74,6 +81,84 @@ body::-webkit-scrollbar,
   display: none !important;
   width: 0 !important;
   height: 0 !important;
+}
+
+/* Shared Public & Visual Animations (terpusat, menggantikan blok <style> duplikat) */
+@keyframes pr-twinkle {
+  0%, 100% { opacity: 0.4; transform: scale(0.8) rotate(0deg); }
+  50%      { opacity: 1;   transform: scale(1.2) rotate(20deg); }
+}
+
+@keyframes pr-float {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 0.85; }
+  50%      { transform: translateY(-12px) rotate(15deg) scale(1.1); opacity: 1; }
+}
+
+@keyframes pr-flow {
+  from { stroke-dashoffset: 0.1; }
+  to   { stroke-dashoffset: -0.9; }
+}
+
+@keyframes pr-glow {
+  0%, 100% { opacity: 0.3; }
+  50%      { opacity: 0.65; }
+}
+
+@keyframes pr-marquee {
+  0%   { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes pr-shimmer {
+  0%   { transform: translateX(-120%); }
+  100% { transform: translateX(250%); }
+}
+
+@keyframes pr-dash-flow {
+  to { stroke-dashoffset: -24; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pr-slideInRight {
+  0%   { opacity: 0; transform: translateX(28px) scale(0.96); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes pr-slideInLeft {
+  0%   { opacity: 0; transform: translateX(-28px) scale(0.96); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.pr-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: pr-marquee 70s linear infinite;
+  will-change: transform;
+}
+
+.pr-marquee-track:hover,
+.pr-marquee-track-alt:hover {
+  animation-play-state: paused;
+}
+
+.pr-marquee-track-alt {
+  display: flex;
+  width: max-content;
+  animation: pr-marquee 80s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="pr-"],
+  path[style*="pr-"],
+  .pr-marquee-track,
+  .pr-marquee-track-alt {
+    animation: none !important;
+  }
 }
 
 /* Animations for Toast & Notifications */

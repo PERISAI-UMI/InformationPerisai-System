@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getAdminPosts } from "@/features/posts/queries.admin";
 import { PostTable } from "@/features/posts/components/PostTable";
 import { Pagination } from "@/components/common/Pagination";
+import { AdminSearchBar } from "@/components/common/AdminSearchBar";
 import { requirePermission } from "@/lib/permissions.server";
 import { hasPermission } from "@/lib/permissions";
 
@@ -42,6 +43,12 @@ export default async function AdminPostsPage({
         )}
       </div>
 
+      <AdminSearchBar
+        placeholder="Cari judul atau ringkasan postingan berita..."
+        totalCount={data.total}
+        countLabel="postingan"
+      />
+
       <PostTable
         posts={data.items.map((p) => ({
           id: p.id,
@@ -59,7 +66,12 @@ export default async function AdminPostsPage({
       <Pagination
         currentPage={data.page}
         totalPages={data.totalPages}
-        createPageUrl={(p) => `/admin/posts?page=${p}`}
+        createPageUrl={(p) => {
+          const params = new URLSearchParams();
+          if (search) params.set("q", search);
+          params.set("page", String(p));
+          return `/admin/posts?${params.toString()}`;
+        }}
       />
     </div>
   );

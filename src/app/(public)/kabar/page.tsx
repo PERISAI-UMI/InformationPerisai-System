@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Activity & Kabar Kegiatan — UKM PERISAI UMI",
   description:
     "Dokumentasi riset saintifik, liputan kegiatan pengabdian masyarakat, workshop karya tulis ilmiah, dan aktivitas fungsionaris UKM PERISAI UMI.",
+  alternates: { canonical: "/kabar" },
 };
 
 export default async function KabarPage() {

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 export interface RichTextEditorProps {
   value: string;
@@ -19,9 +20,26 @@ export function RichTextEditor({
   error,
 }: RichTextEditorProps) {
   const [tab, setTab] = useState<"write" | "preview">("write");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const insertTag = (prefix: string, suffix = "") => {
-    onChange(`${value}\n${prefix}${suffix}`);
+  const wrapSelection = (before: string, after: string, fallbackText: string) => {
+    const el = textareaRef.current;
+    if (!el) {
+      onChange(`${value}${value ? "\n" : ""}${before}${fallbackText}${after}`);
+      return;
+    }
+
+    const start = el.selectionStart ?? value.length;
+    const end = el.selectionEnd ?? value.length;
+    const selected = value.slice(start, end) || fallbackText;
+    const nextValue = value.slice(0, start) + before + selected + after + value.slice(end);
+    onChange(nextValue);
+
+    requestAnimationFrame(() => {
+      el.focus();
+      const cursorStart = start + before.length;
+      el.setSelectionRange(cursorStart, cursorStart + selected.length);
+    });
   };
 
   return (
@@ -34,36 +52,44 @@ export function RichTextEditor({
 
       <div className="rounded-xl border border-white/10 bg-[#202026] overflow-hidden shadow-lg">
         {/* Editor Toolbar */}
-        <div className="flex items-center justify-between border-b border-white/10 bg-[#16161a] px-3 py-2">
-          <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#16161a] px-3 py-2">
+          <div className="flex flex-wrap items-center gap-1">
             <button
               type="button"
-              onClick={() => insertTag("### Judul Sub-bagian")}
-              className="rounded px-2.5 py-1 text-xs font-bold text-zinc-300 hover:text-white hover:bg-white/10 transition"
-              title="Heading"
+              onClick={() => wrapSelection("<h3>", "</h3>", "Judul Sub-bagian")}
+              className="rounded px-2.5 py-1 text-xs font-bold text-zinc-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
+              title="Sub-judul (H3)"
             >
               H
             </button>
             <button
               type="button"
-              onClick={() => insertTag("**Teks Tebal**")}
-              className="rounded px-2.5 py-1 text-xs font-bold text-zinc-300 hover:text-white hover:bg-white/10 transition"
-              title="Bold"
+              onClick={() => wrapSelection("<p>", "</p>", "Paragraf baru...")}
+              className="rounded px-2.5 py-1 text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
+              title="Paragraf"
+            >
+              P
+            </button>
+            <button
+              type="button"
+              onClick={() => wrapSelection("<strong>", "</strong>", "Teks Tebal")}
+              className="rounded px-2.5 py-1 text-xs font-bold text-zinc-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
+              title="Tebal (Bold)"
             >
               B
             </button>
             <button
               type="button"
-              onClick={() => insertTag("*Teks Miring*")}
-              className="rounded px-2.5 py-1 text-xs italic text-zinc-300 hover:text-white hover:bg-white/10 transition"
-              title="Italic"
+              onClick={() => wrapSelection("<em>", "</em>", "Teks Miring")}
+              className="rounded px-2.5 py-1 text-xs italic text-zinc-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
+              title="Miring (Italic)"
             >
               I
             </button>
             <button
               type="button"
-              onClick={() => insertTag("- Poin daftar")}
-              className="rounded px-2.5 py-1 text-xs text-zinc-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1"
+              onClick={() => wrapSelection("<ul>\n  <li>", "</li>\n</ul>", "Poin daftar")}
+              className="rounded px-2.5 py-1 text-xs text-zinc-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1 cursor-pointer"
               title="Daftar Poin"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -73,8 +99,8 @@ export function RichTextEditor({
             </button>
             <button
               type="button"
-              onClick={() => insertTag("[Teks Tautan](https://example.com)")}
-              className="rounded px-2.5 py-1 text-xs text-zinc-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1"
+              onClick={() => wrapSelection('<a href="https://">', "</a>", "Teks Tautan")}
+              className="rounded px-2.5 py-1 text-xs text-zinc-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1 cursor-pointer"
               title="Sisipkan Tautan"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -84,8 +110,8 @@ export function RichTextEditor({
             </button>
             <button
               type="button"
-              onClick={() => insertTag("<blockquote>Kutipan</blockquote>")}
-              className="rounded px-2.5 py-1 text-xs text-zinc-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1"
+              onClick={() => wrapSelection("<blockquote>", "</blockquote>", "Kutipan penting")}
+              className="rounded px-2.5 py-1 text-xs text-zinc-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1 cursor-pointer"
               title="Kutipan"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -100,7 +126,7 @@ export function RichTextEditor({
               type="button"
               onClick={() => setTab("write")}
               className={cn(
-                "rounded-lg px-3 py-1 text-xs font-semibold transition",
+                "rounded-lg px-3 py-1 text-xs font-semibold transition cursor-pointer",
                 tab === "write"
                   ? "bg-gradient-to-r from-[#FFB22C] to-[#FFA000] text-[#16161a] font-bold shadow-xs"
                   : "text-zinc-400 hover:text-white hover:bg-white/10"
@@ -112,7 +138,7 @@ export function RichTextEditor({
               type="button"
               onClick={() => setTab("preview")}
               className={cn(
-                "rounded-lg px-3 py-1 text-xs font-semibold transition",
+                "rounded-lg px-3 py-1 text-xs font-semibold transition cursor-pointer",
                 tab === "preview"
                   ? "bg-gradient-to-r from-[#FFB22C] to-[#FFA000] text-[#16161a] font-bold shadow-xs"
                   : "text-zinc-400 hover:text-white hover:bg-white/10"
@@ -126,6 +152,7 @@ export function RichTextEditor({
         {/* Content Area */}
         {tab === "write" ? (
           <textarea
+            ref={textareaRef}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
@@ -134,8 +161,12 @@ export function RichTextEditor({
           />
         ) : (
           <div
-            className="prose prose-invert min-h-[240px] p-4 text-sm max-w-none text-zinc-200"
-            dangerouslySetInnerHTML={{ __html: value || "<p class='text-zinc-500 italic'>Belum ada teks pratinjau...</p>" }}
+            className="prose prose-invert min-h-[240px] p-4 text-sm max-w-none text-zinc-200 prose-headings:text-white prose-a:text-[#FFB22C] prose-blockquote:border-[#FFB22C]"
+            dangerouslySetInnerHTML={{
+              __html:
+                sanitizeHtml(value) ||
+                "<p class='text-zinc-500 italic'>Belum ada teks pratinjau...</p>",
+            }}
           />
         )}
       </div>

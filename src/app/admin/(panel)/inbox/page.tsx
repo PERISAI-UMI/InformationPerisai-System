@@ -1,22 +1,23 @@
 import { getAdminInbox } from "@/features/inbox/queries.admin";
 import { InboxTable } from "@/features/inbox/components/InboxTable";
 import { Pagination } from "@/components/common/Pagination";
+import { AdminSearchBar } from "@/components/common/AdminSearchBar";
 import { requirePermission } from "@/lib/permissions.server";
 import { hasPermission } from "@/lib/permissions";
 
 export default async function AdminInboxPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
   const session = await requirePermission("inbox:read");
   const user = session.user;
   const canMarkRead = hasPermission(user, "inbox:mark_read");
   const canDelete = hasPermission(user, "inbox:delete");
 
-  const { page: pageStr } = await searchParams;
+  const { page: pageStr, q: search } = await searchParams;
   const page = parseInt(pageStr || "1", 10);
-  const data = await getAdminInbox({ page });
+  const data = await getAdminInbox({ page, search });
 
   return (
     <div className="space-y-6">
@@ -37,6 +38,12 @@ export default async function AdminInboxPage({
         )}
       </div>
 
+      <AdminSearchBar
+        placeholder="Cari nama pengirim, email, atau subjek pesan..."
+        totalCount={data.total}
+        countLabel="pesan"
+      />
+
       <InboxTable
         messages={data.items.map((m) => ({
           id: m.id,
@@ -53,7 +60,12 @@ export default async function AdminInboxPage({
       <Pagination
         currentPage={data.page}
         totalPages={data.totalPages}
-        createPageUrl={(p) => `/admin/inbox?page=${p}`}
+        createPageUrl={(p) => {
+          const params = new URLSearchParams();
+          if (search) params.set("q", search);
+          params.set("page", String(p));
+          return `/admin/inbox?${params.toString()}`;
+        }}
       />
     </div>
   );

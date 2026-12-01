@@ -1,6 +1,7 @@
 import { getAdminGallery } from "@/features/gallery/queries.admin";
 import { GalleryUploader } from "@/features/gallery/components/GalleryUploader";
 import { Pagination } from "@/components/common/Pagination";
+import { AdminSearchBar } from "@/components/common/AdminSearchBar";
 import { ConfirmDelete } from "@/components/common/ConfirmDelete";
 import { deleteMediaAction } from "@/features/gallery/actions";
 import { requirePermission } from "@/lib/permissions.server";
@@ -11,16 +12,16 @@ import Link from "next/link";
 export default async function AdminGalleryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
   const session = await requirePermission("gallery:read");
   const user = session.user;
   const canUpload = hasPermission(user, "gallery:upload");
   const canDelete = hasPermission(user, "gallery:delete");
 
-  const { page: pageStr } = await searchParams;
+  const { page: pageStr, q: search } = await searchParams;
   const page = parseInt(pageStr || "1", 10);
-  const data = await getAdminGallery({ page, pageSize: 10 });
+  const data = await getAdminGallery({ page, pageSize: 10, search });
 
   return (
     <div className="space-y-8">
@@ -35,6 +36,12 @@ export default async function AdminGalleryPage({
 
       {/* Komponen Unggah Banyak File */}
       {canUpload && <GalleryUploader />}
+
+      <AdminSearchBar
+        placeholder="Cari nama berkas atau teks alternatif media..."
+        totalCount={data.total}
+        countLabel="berkas media"
+      />
 
       {/* Grid Media Terdaftar */}
       <div className="space-y-4">
@@ -107,7 +114,12 @@ export default async function AdminGalleryPage({
         <Pagination
           currentPage={data.page}
           totalPages={data.totalPages}
-          createPageUrl={(p) => `/admin/gallery?page=${p}`}
+          createPageUrl={(p) => {
+            const params = new URLSearchParams();
+            if (search) params.set("q", search);
+            params.set("page", String(p));
+            return `/admin/gallery?${params.toString()}`;
+          }}
         />
       </div>
     </div>

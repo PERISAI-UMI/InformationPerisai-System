@@ -2,13 +2,14 @@ import Link from "next/link";
 import { getAdminOpportunities } from "@/features/opportunities/queries.admin";
 import { OpportunityTable } from "@/features/opportunities/components/OpportunityTable";
 import { Pagination } from "@/components/common/Pagination";
+import { AdminSearchBar } from "@/components/common/AdminSearchBar";
 import { requirePermission } from "@/lib/permissions.server";
 import { hasPermission } from "@/lib/permissions";
 
 export default async function AdminOpportunitiesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
   const session = await requirePermission("opportunities:read");
   const user = session.user;
@@ -16,9 +17,9 @@ export default async function AdminOpportunitiesPage({
   const canUpdate = hasPermission(user, "opportunities:update");
   const canDelete = hasPermission(user, "opportunities:delete");
 
-  const { page: pageStr } = await searchParams;
+  const { page: pageStr, q: search } = await searchParams;
   const page = parseInt(pageStr || "1", 10);
-  const data = await getAdminOpportunities({ page });
+  const data = await getAdminOpportunities({ page, search });
 
   return (
     <div className="space-y-6">
@@ -42,6 +43,12 @@ export default async function AdminOpportunitiesPage({
         )}
       </div>
 
+      <AdminSearchBar
+        placeholder="Cari judul lomba, penyelenggara, atau kategori..."
+        totalCount={data.total}
+        countLabel="peluang"
+      />
+
       <OpportunityTable
         opportunities={data.items.map((op) => ({
           id: op.id,
@@ -59,7 +66,12 @@ export default async function AdminOpportunitiesPage({
       <Pagination
         currentPage={data.page}
         totalPages={data.totalPages}
-        createPageUrl={(p) => `/admin/opportunities?page=${p}`}
+        createPageUrl={(p) => {
+          const params = new URLSearchParams();
+          if (search) params.set("q", search);
+          params.set("page", String(p));
+          return `/admin/opportunities?${params.toString()}`;
+        }}
       />
     </div>
   );
