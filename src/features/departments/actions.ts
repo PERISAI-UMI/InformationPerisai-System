@@ -7,7 +7,7 @@ import { slugify, generateUniqueSlug } from "@/lib/slug";
 import { writeAuditLog } from "@/lib/audit";
 import { departmentSchema, type DepartmentInput } from "./schema";
 import type { ActionResponse } from "@/types";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/revalidate";
 
 export async function createDepartmentAction(data: DepartmentInput): Promise<ActionResponse> {
   const session = await getSession();
@@ -31,6 +31,8 @@ export async function createDepartmentAction(data: DepartmentInput): Promise<Act
         slug,
         deskripsiSingkat: parsed.data.description?.slice(0, 250) || null,
         tupoksiUtama: parsed.data.description || null,
+        visi: parsed.data.vision || null,
+        misi: parsed.data.mission || null,
         fotoGrup: parsed.data.logoUrl || null,
         urutan: parsed.data.orderIndex ?? 0,
         isActive: 1,
@@ -46,9 +48,7 @@ export async function createDepartmentAction(data: DepartmentInput): Promise<Act
       resourceId: String(dept.idDepartemen),
     });
 
-    revalidatePath("/");
-    revalidatePath("/tentang/sumber-daya");
-    revalidatePath("/admin/departments");
+    await revalidatePublicPaths(["/", "/tentang/sumber-daya", "/admin/departments"]);
     return { success: true, data: { id: String(dept.idDepartemen), slug: dept.slug } };
   } catch (err: unknown) {
     return { success: false, message: "Gagal menyimpan departemen: " + (err instanceof Error ? err.message : String(err)) };
@@ -83,6 +83,8 @@ export async function updateDepartmentAction(id: string, data: DepartmentInput):
         slug,
         deskripsiSingkat: parsed.data.description?.slice(0, 250) || null,
         tupoksiUtama: parsed.data.description || null,
+        visi: parsed.data.vision || null,
+        misi: parsed.data.mission || null,
         fotoGrup: parsed.data.logoUrl || null,
         urutan: parsed.data.orderIndex ?? 0,
         updatedAt: now,
@@ -96,9 +98,7 @@ export async function updateDepartmentAction(id: string, data: DepartmentInput):
       resourceId: id,
     });
 
-    revalidatePath("/");
-    revalidatePath("/tentang/sumber-daya");
-    revalidatePath("/admin/departments");
+    await revalidatePublicPaths(["/", "/tentang/sumber-daya", "/admin/departments"]);
     return { success: true, data: { id: String(updated.idDepartemen), slug: updated.slug } };
   } catch (err: unknown) {
     return { success: false, message: "Gagal memperbarui departemen: " + (err instanceof Error ? err.message : String(err)) };
@@ -131,9 +131,7 @@ export async function deleteDepartmentAction(id: string): Promise<ActionResponse
       resourceId: id,
     });
 
-    revalidatePath("/");
-    revalidatePath("/tentang/sumber-daya");
-    revalidatePath("/admin/departments");
+    await revalidatePublicPaths(["/", "/tentang/sumber-daya", "/admin/departments"]);
     return { success: true };
   } catch (err: unknown) {
     return { success: false, message: "Gagal menonaktifkan departemen: " + (err instanceof Error ? err.message : String(err)) };

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getAdminMediaById } from "@/features/gallery/queries.admin";
 import { formatDateTimeWITA } from "@/lib/dates";
+import { requirePermission } from "@/lib/permissions.server";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -9,6 +10,7 @@ export default async function AdminMediaDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requirePermission("gallery:read");
   const { id } = await params;
   const media = await getAdminMediaById(id);
 

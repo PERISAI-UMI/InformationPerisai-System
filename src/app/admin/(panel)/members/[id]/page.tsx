@@ -3,12 +3,14 @@ import { getAdminMemberById } from "@/features/members/queries.admin";
 import { getAdminPeriods } from "@/features/periods/queries.admin";
 import { getAdminDepartments } from "@/features/departments/queries.admin";
 import { MemberForm } from "@/features/members/components/MemberForm";
+import { requirePermission } from "@/lib/permissions.server";
 
 export default async function AdminEditMemberPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requirePermission("members:update");
   const { id } = await params;
   const [member, periods, departments] = await Promise.all([
     getAdminMemberById(id),

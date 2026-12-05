@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getAdminPeriodById } from "@/features/periods/queries.admin";
 import { PeriodForm } from "@/features/periods/components/PeriodForm";
+import { requirePermission } from "@/lib/permissions.server";
 
 import { parseDate } from "@/lib/dates";
 
@@ -9,6 +10,7 @@ export default async function AdminEditPeriodPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requirePermission("departments:manage");
   const { id } = await params;
   const period = await getAdminPeriodById(id);
 

@@ -83,8 +83,9 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Public content pages & homepage: JANGAN cache HTML di edge (menyebabkan version skew: HTML lama merujuk aset _next/static hasil deploy lama yang sudah 404)
-        source: "/:path((?:tentang|kabar|peluang).*)",
+        // Public content pages & homepage (termasuk alias rewrite): JANGAN cache HTML di CDN edge
+        // agar perubahan dari panel admin langsung terlihat dan tidak terjadi version skew aset _next/static.
+        source: "/:path((?:tentang|about|kabar|activity|peluang|competition|kontak).*)",
         headers: [
           {
             key: "Cache-Control",

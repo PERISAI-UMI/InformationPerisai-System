@@ -22,10 +22,10 @@ export default async function HomePage() {
   const [batchResult, publicSettings] = await Promise.all([
     batchRead([
       {
-        sql: `SELECT id_berita, judul, slug, kategori, ringkasan, tanggal_publish
+        sql: `SELECT id_berita, judul, slug, kategori, ringkasan, foto_cover, COALESCE(tanggal_publish, created_at) AS tanggal_publish
               FROM T_Berita
               WHERE status IN ('published', 'PUBLISHED')
-              ORDER BY is_featured DESC, tanggal_publish DESC
+              ORDER BY is_featured DESC, COALESCE(tanggal_publish, created_at) DESC
               LIMIT 12`,
       },
       {
@@ -50,7 +50,7 @@ export default async function HomePage() {
       },
       {
         sql: `SELECT id_kompetisi, nama_kompetisi, slug, kategori, penyelenggara,
-                     deskripsi, deadline_pendaftaran
+                     deskripsi, deadline_pendaftaran, link_poster
               FROM T_Kompetisi
               WHERE status IN ('published', 'PUBLISHED', 'open', 'OPEN', 'aktif')
               ORDER BY deadline_pendaftaran ASC
@@ -103,10 +103,14 @@ export default async function HomePage() {
     publicSettings.stat_pengurus_count ||
     (activeMemberCount > 0 ? activeMemberCount : "42");
   const alumniEra = publicSettings.stat_alumni_era_label || "2014 – Sekarang";
-  const activePeriodLabel = publicSettings.stat_active_period_label || "Periode 2026/2027";
+  const activePeriodLabel =
+    publicSettings.stat_active_period_label ||
+    (publicSettings.periode_aktif ? `Periode ${publicSettings.periode_aktif}` : "Periode 2026/2027");
+
+  const nowSec = Math.floor(Date.now() / 1000);
 
   // Berita 100% dari database (tanpa data dummy jika kosong)
-  const dbNewsItems: MarqueeItem[] = postRows.map((p) => {
+  const newsMarqueeItems: MarqueeItem[] = postRows.map((p) => {
     const publishedIso = parseDate(p.tanggal_publish as number | null)?.toISOString() || null;
     const excerpt = p.ringkasan ? String(p.ringkasan) : null;
     return {
@@ -115,21 +119,18 @@ export default async function HomePage() {
       caption: (excerpt || (publishedIso ? formatDateIndonesian(publishedIso) : "Berita Terbaru")).slice(0, 140),
       tag: String(p.kategori || "Berita"),
       date: publishedIso ? formatDateIndonesian(publishedIso) : "Terbaru",
+      coverImageUrl: p.foto_cover ? String(p.foto_cover) : null,
     };
   });
 
-  const newsMarqueeItems: MarqueeItem[] =
-    dbNewsItems.length === 0
-      ? []
-      : (() => {
-          const repeatHalf = Math.max(1, Math.ceil(6 / dbNewsItems.length));
-          const halfTrack = Array.from({ length: repeatHalf }, () => dbNewsItems).flat();
-          return [...halfTrack, ...halfTrack];
-        })();
-
   // Peluang & Lomba 100% dari database (tanpa data dummy jika kosong)
-  const dbOpportunityItems: OpportunityMarqueeItem[] = oppRows.map((op) => {
-    const deadlineIso = parseDate(op.deadline_pendaftaran as number | null)?.toISOString() || null;
+  const opportunityMarqueeItems: OpportunityMarqueeItem[] = oppRows.map((op) => {
+    const deadlineSec =
+      op.deadline_pendaftaran !== null && op.deadline_pendaftaran !== undefined
+        ? Number(op.deadline_pendaftaran)
+        : null;
+    const deadlineIso = parseDate(deadlineSec)?.toISOString() || null;
+    const isOpen = deadlineSec === null || deadlineSec >= nowSec;
     const organizer = String(op.penyelenggara || "PERISAI UMI");
     const desc = String(op.deskripsi || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
     return {
@@ -137,19 +138,16 @@ export default async function HomePage() {
       title: String(op.nama_kompetisi || ""),
       caption: (desc || organizer || "Kompetisi Mahasiswa").slice(0, 140),
       tag: String(op.kategori || "LOMBA"),
-      date: deadlineIso ? `Tenggat: ${formatDateIndonesian(deadlineIso)}` : "Terbuka",
+      date: !isOpen
+        ? "Ditutup"
+        : deadlineIso
+        ? `Tenggat: ${formatDateIndonesian(deadlineIso)}`
+        : "Terbuka",
       organizer,
+      coverImageUrl: op.link_poster ? String(op.link_poster) : null,
+      isOpen,
     };
   });
-
-  const opportunityMarqueeItems: OpportunityMarqueeItem[] =
-    dbOpportunityItems.length === 0
-      ? []
-      : (() => {
-          const repeatHalf = Math.max(1, Math.ceil(6 / dbOpportunityItems.length));
-          const halfTrack = Array.from({ length: repeatHalf }, () => dbOpportunityItems).flat();
-          return [...halfTrack, ...halfTrack];
-        })();
 
   return (
     <div

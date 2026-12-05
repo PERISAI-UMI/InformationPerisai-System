@@ -8,10 +8,11 @@ import { toast } from "@/components/ui/Toast";
 export interface MediaPickerProps {
   value?: string;
   onChange: (url: string) => void;
+  onUploadingChange?: (uploading: boolean) => void;
   label?: string;
 }
 
-export function MediaPicker({ value, onChange, label }: MediaPickerProps) {
+export function MediaPicker({ value, onChange, onUploadingChange, label }: MediaPickerProps) {
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -20,6 +21,7 @@ export function MediaPicker({ value, onChange, label }: MediaPickerProps) {
     if (!file) return;
 
     setIsUploading(true);
+    onUploadingChange?.(true);
     const formData = new FormData();
     formData.append("file", file);
 
@@ -40,6 +42,7 @@ export function MediaPicker({ value, onChange, label }: MediaPickerProps) {
       toast.error("Terjadi kesalahan jaringan saat mengunggah foto.");
     } finally {
       setIsUploading(false);
+      onUploadingChange?.(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }

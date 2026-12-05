@@ -151,7 +151,7 @@ export const getPublicOpportunityBySlug = cache(async function getPublicOpportun
       {
         sql: `SELECT
                 id_kompetisi, tipe, nama_kompetisi, slug, kategori, penyelenggara,
-                deskripsi, deadline_pendaftaran, link_pendaftaran, link_poster, status
+                deskripsi, deadline_pendaftaran, link_pendaftaran, link_panduan, link_poster, status
               FROM T_Kompetisi
               WHERE slug = ? AND ${PUBLIC_STATUS_SQL}
               LIMIT 1`,
@@ -217,6 +217,7 @@ export const getPublicOpportunityBySlug = cache(async function getPublicOpportun
       description: String(op.deskripsi || ""),
       deadlineAt: parseDate(deadlineSec)?.toISOString() || null,
       registrationUrl: op.link_pendaftaran ? String(op.link_pendaftaran) : null,
+      guideUrl: op.link_panduan ? String(op.link_panduan) : null,
       coverImageUrl: op.link_poster ? String(op.link_poster) : "/og-default.webp",
       status: String(op.status || "published"),
       isOpen,

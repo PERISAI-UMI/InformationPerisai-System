@@ -18,7 +18,7 @@ export interface OpportunityFormProps {
     slug?: string;
     organizer: string;
     description: string;
-    requirements?: string | null;
+    guideUrl?: string | null;
     linkUrl?: string | null;
     deadlineAt: string;
     category: "LOMBA" | "BEASISWA" | "SEMINAR" | "MAGANG";
@@ -32,7 +32,7 @@ export function OpportunityForm({ initialData }: OpportunityFormProps) {
   const [slug, setSlug] = useState(initialData?.slug || "");
   const [organizer, setOrganizer] = useState(initialData?.organizer || "");
   const [description, setDescription] = useState(initialData?.description || "");
-  const [requirements, setRequirements] = useState(initialData?.requirements || "");
+  const [guideUrl, setGuideUrl] = useState(initialData?.guideUrl || "");
   const [linkUrl, setLinkUrl] = useState(initialData?.linkUrl || "");
   const [deadlineAt, setDeadlineAt] = useState(
     initialData?.deadlineAt ? initialData.deadlineAt.split("T")[0] : ""
@@ -41,11 +41,16 @@ export function OpportunityForm({ initialData }: OpportunityFormProps) {
     initialData?.category || "LOMBA"
   );
   const [coverImageUrl, setCoverImageUrl] = useState(initialData?.coverImageUrl || "");
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isUploadingMedia) {
+      toast.error("Tunggu hingga unggahan poster selesai terlebih dahulu.");
+      return;
+    }
     setIsLoading(true);
     setErrorMessage("");
 
@@ -54,7 +59,7 @@ export function OpportunityForm({ initialData }: OpportunityFormProps) {
       slug: slug || undefined,
       organizer,
       description,
-      requirements: requirements || undefined,
+      guideUrl: guideUrl || undefined,
       linkUrl: linkUrl || undefined,
       deadlineAt: new Date(deadlineAt).toISOString(),
       category,
@@ -145,17 +150,18 @@ export function OpportunityForm({ initialData }: OpportunityFormProps) {
           required
         />
 
-        <Textarea
-          label="Syarat & Ketentuan Partisipasi"
-          value={requirements}
-          onChange={(e) => setRequirements(e.target.value)}
-          rows={3}
+        <Input
+          label="Tautan Panduan / Guidebook (URL Opsional)"
+          value={guideUrl}
+          onChange={(e) => setGuideUrl(e.target.value)}
+          placeholder="https://drive.google.com/... atau tautan juknis"
         />
 
         <MediaPicker
           label="Poster / Banner Peluang"
           value={coverImageUrl}
           onChange={setCoverImageUrl}
+          onUploadingChange={setIsUploadingMedia}
         />
       </div>
 
@@ -163,8 +169,12 @@ export function OpportunityForm({ initialData }: OpportunityFormProps) {
         <Button type="button" variant="outline" onClick={() => router.back()}>
           Batal
         </Button>
-        <Button type="submit" variant="primary" isLoading={isLoading}>
-          {initialData?.id ? "Simpan Perubahan" : "Terbitkan Peluang"}
+        <Button type="submit" variant="primary" isLoading={isLoading} disabled={isUploadingMedia}>
+          {isUploadingMedia
+            ? "Menunggu Unggahan Poster..."
+            : initialData?.id
+            ? "Simpan Perubahan"
+            : "Terbitkan Peluang"}
         </Button>
       </div>
     </form>

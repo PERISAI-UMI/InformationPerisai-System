@@ -7,7 +7,7 @@ import { slugify, generateUniqueSlug } from "@/lib/slug";
 import { writeAuditLog } from "@/lib/audit";
 import { opportunitySchema, type OpportunityInput } from "./schema";
 import type { ActionResponse } from "@/types";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/revalidate";
 
 export async function createOpportunityAction(data: OpportunityInput): Promise<ActionResponse> {
   const session = await getSession();
@@ -35,6 +35,7 @@ export async function createOpportunityAction(data: OpportunityInput): Promise<A
         penyelenggara: parsed.data.organizer,
         deskripsi: parsed.data.description,
         linkPendaftaran: parsed.data.linkUrl || null,
+        linkPanduan: parsed.data.guideUrl || null,
         deadlinePendaftaran: deadlineAt,
         kategori: parsed.data.category,
         tipe: parsed.data.category.toLowerCase(),
@@ -55,10 +56,12 @@ export async function createOpportunityAction(data: OpportunityInput): Promise<A
       details: { title: opp.namaKompetisi },
     });
 
-    revalidatePath("/");
-    revalidatePath("/peluang");
-    revalidatePath("/competition");
-    revalidatePath("/admin/opportunities");
+    await revalidatePublicPaths([
+      "/",
+      "/peluang",
+      `/peluang/${opp.slug}`,
+      "/admin/opportunities",
+    ]);
     return { success: true, data: { id: String(opp.idKompetisi), slug: opp.slug } };
   } catch (err: unknown) {
     return { success: false, message: "Gagal menyimpan peluang: " + (err instanceof Error ? err.message : String(err)) };
@@ -82,7 +85,14 @@ export async function updateOpportunityAction(id: string, data: OpportunityInput
   }
 
   try {
+    const existing = await prisma.tKompetisi.findUnique({ where: { idKompetisi: idNum } });
+    if (!existing) {
+      return { success: false, message: "Peluang tidak ditemukan." };
+    }
+
     const now = Math.floor(Date.now() / 1000);
+    const slugTarget = parsed.data.slug ? parsed.data.slug : (parsed.data.title || existing.slug);
+    const slug = await generateUniqueSlug("tKompetisi", slugTarget, idNum);
     const deadlineAt = parsed.data.deadlineAt
       ? Math.floor(new Date(parsed.data.deadlineAt).getTime() / 1000)
       : null;
@@ -91,9 +101,11 @@ export async function updateOpportunityAction(id: string, data: OpportunityInput
       where: { idKompetisi: idNum },
       data: {
         namaKompetisi: parsed.data.title,
+        slug,
         penyelenggara: parsed.data.organizer,
         deskripsi: parsed.data.description,
         linkPendaftaran: parsed.data.linkUrl || null,
+        linkPanduan: parsed.data.guideUrl || null,
         deadlinePendaftaran: deadlineAt,
         kategori: parsed.data.category,
         tipe: parsed.data.category.toLowerCase(),
@@ -111,12 +123,13 @@ export async function updateOpportunityAction(id: string, data: OpportunityInput
       details: { title: updated.namaKompetisi },
     });
 
-    revalidatePath("/");
-    revalidatePath("/peluang");
-    revalidatePath("/competition");
-    revalidatePath(`/peluang/${updated.slug}`);
-    revalidatePath(`/competition/${updated.slug}`);
-    revalidatePath("/admin/opportunities");
+    await revalidatePublicPaths([
+      "/",
+      "/peluang",
+      `/peluang/${existing.slug}`,
+      `/peluang/${updated.slug}`,
+      "/admin/opportunities",
+    ]);
     return { success: true, data: { id: String(updated.idKompetisi), slug: updated.slug } };
   } catch (err: unknown) {
     return { success: false, message: "Gagal memperbarui peluang: " + (err instanceof Error ? err.message : String(err)) };
@@ -145,10 +158,12 @@ export async function deleteOpportunityAction(id: string): Promise<ActionRespons
       details: existing ? { title: existing.namaKompetisi } : undefined,
     });
 
-    revalidatePath("/");
-    revalidatePath("/peluang");
-    revalidatePath("/competition");
-    revalidatePath("/admin/opportunities");
+    await revalidatePublicPaths([
+      "/",
+      "/peluang",
+      ...(existing?.slug ? [`/peluang/${existing.slug}`] : []),
+      "/admin/opportunities",
+    ]);
     return { success: true };
   } catch (err: unknown) {
     return { success: false, message: "Gagal menghapus peluang: " + (err instanceof Error ? err.message : String(err)) };

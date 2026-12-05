@@ -5,7 +5,7 @@ import { getSession } from "@/lib/auth";
 import { hasPermission } from "@/lib/permissions";
 import { writeAuditLog } from "@/lib/audit";
 import type { ActionResponse } from "@/types";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/revalidate";
 
 export async function updateSettingsAction(
   settings: Array<{ key: string; value: string }>
@@ -34,12 +34,14 @@ export async function updateSettingsAction(
       details: { count: settings.length },
     });
 
-    revalidatePath("/");
-    revalidatePath("/tentang");
-    revalidatePath("/tentang/sejarah");
-    revalidatePath("/tentang/visi-misi");
-    revalidatePath("/kontak");
-    revalidatePath("/admin/settings");
+    await revalidatePublicPaths([
+      "/",
+      "/tentang",
+      "/tentang/sejarah",
+      "/tentang/visi-misi",
+      "/kontak",
+      "/admin/settings",
+    ]);
     return { success: true };
   } catch (err: unknown) {
     return { success: false, message: "Gagal menyimpan pengaturan: " + (err instanceof Error ? err.message : String(err)) };

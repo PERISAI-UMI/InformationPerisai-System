@@ -34,6 +34,8 @@ export default async function AdminEditDepartmentPage({
           slug: department.slug,
           code: department.code,
           description: department.description,
+          vision: department.profile?.vision || "",
+          mission: department.profile?.mission || "",
           logoUrl: department.logoUrl,
           orderIndex: department.orderIndex,
         }}

@@ -133,17 +133,30 @@ export default async function PeluangDetailPage({
               )}
             </div>
 
-            {opp.registrationUrl && isOpen && (
-              <a
-                href={opp.registrationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#FFB22C] to-[#FFA000] px-7 py-3.5 text-sm font-black text-[#1b1b1f] shadow-lg shadow-[#FFB22C]/20 hover:brightness-110 hover:scale-[1.02] transition-all"
-              >
-                <span>Daftar Sekarang</span>
-                <span>↗</span>
-              </a>
-            )}
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              {opp.guideUrl && (
+                <a
+                  href={opp.guideUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-2xl border border-[#FFB22C]/40 bg-[#FFB22C]/10 px-5 py-3.5 text-sm font-bold text-[#FFB22C] hover:bg-[#FFB22C]/20 transition-all"
+                >
+                  <span>Buku Panduan</span>
+                  <span>↗</span>
+                </a>
+              )}
+              {opp.registrationUrl && isOpen && (
+                <a
+                  href={opp.registrationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#FFB22C] to-[#FFA000] px-7 py-3.5 text-sm font-black text-[#1b1b1f] shadow-lg shadow-[#FFB22C]/20 hover:brightness-110 hover:scale-[1.02] transition-all"
+                >
+                  <span>Daftar Sekarang</span>
+                  <span>↗</span>
+                </a>
+              )}
+            </div>
           </div>
         </div>
 

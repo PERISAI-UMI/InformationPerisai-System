@@ -1,6 +1,9 @@
 import { PeriodForm } from "@/features/periods/components/PeriodForm";
+import { requirePermission } from "@/lib/permissions.server";
 
-export default function AdminNewPeriodPage() {
+export default async function AdminNewPeriodPage() {
+  await requirePermission("departments:manage");
+
   return (
     <div className="space-y-6">
       <div>

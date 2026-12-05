@@ -85,6 +85,7 @@ export async function getAdminPostById(id: string) {
     coverMediaId: p.fotoCover,
     documentation: p.fotoDokumentasi,
     status: p.status,
+    isFeatured: Boolean(p.isFeatured),
     publishedAt: p.tanggalPublish,
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,

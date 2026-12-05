@@ -10,22 +10,33 @@ import { toast } from "@/components/ui/Toast";
 import { createUserAction, updateUserAction } from "../actions";
 
 export interface UserFormProps {
+  roles?: Array<{ name: string; label: string }>;
   initialData?: {
     id: string;
     name: string;
     email: string;
-    role: "SUPER_ADMIN" | "ADMIN" | "EDITOR";
+    role: string;
     isActive: boolean;
   };
 }
 
-export function UserForm({ initialData }: UserFormProps) {
+const DEFAULT_ROLES = [
+  { label: "Admin Utama (Akses Penuh)", name: "SUPER_ADMIN" },
+  { label: "Administrator (Operasional)", name: "ADMIN" },
+  { label: "Editor Konten (Penulis Berita)", name: "EDITOR" },
+];
+
+export function UserForm({ roles, initialData }: UserFormProps) {
   const router = useRouter();
+  const roleOptions = (roles && roles.length > 0 ? roles : DEFAULT_ROLES).map((r) => ({
+    label: r.label,
+    value: r.name,
+  }));
   const [name, setName] = useState(initialData?.name || "");
   const [email, setEmail] = useState(initialData?.email || "");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"SUPER_ADMIN" | "ADMIN" | "EDITOR">(
-    initialData?.role || "EDITOR"
+  const [role, setRole] = useState<string>(
+    initialData?.role || roleOptions[roleOptions.length - 1]?.value || "EDITOR"
   );
   const [isActive, setIsActive] = useState(initialData?.isActive ?? true);
   const [isLoading, setIsLoading] = useState(false);
@@ -99,12 +110,8 @@ export function UserForm({ initialData }: UserFormProps) {
         <Select
           label="Tingkat Hak Akses *"
           value={role}
-          onChange={(e) => setRole(e.target.value as "SUPER_ADMIN" | "ADMIN" | "EDITOR")}
-          options={[
-            { label: "Admin Utama (Akses Penuh)", value: "SUPER_ADMIN" },
-            { label: "Administrator (Operasional)", value: "ADMIN" },
-            { label: "Editor Konten (Penulis Berita)", value: "EDITOR" },
-          ]}
+          onChange={(e) => setRole(e.target.value)}
+          options={roleOptions}
         />
 
         <div className="flex items-center gap-2 pt-1">

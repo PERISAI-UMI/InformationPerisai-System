@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   },
   description:
     "Portal resmi UKM PERISAI UMI (Pusat Pengembangan Riset Mahasiswa Universitas Muslim Indonesia). Wadah penelitian, penalaran ilmiah, dan prestasi mahasiswa UMI Makassar.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://perisai-umi.org"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://perisai-umi.com"),
   openGraph: {
     title: "UKM PERISAI UMI — Pusat Riset & Inovasi Mahasiswa",
     description:

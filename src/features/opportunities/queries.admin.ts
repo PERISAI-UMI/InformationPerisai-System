@@ -84,6 +84,7 @@ export async function getAdminOpportunityById(id: string) {
     category: op.kategori,
     deadlineAt: op.deadlinePendaftaran,
     registrationUrl: op.linkPendaftaran,
+    guideUrl: op.linkPanduan,
     posterMediaId: op.linkPoster,
     coverImageUrl: op.linkPoster,
     status: op.status,

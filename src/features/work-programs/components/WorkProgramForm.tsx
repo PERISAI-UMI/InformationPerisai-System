@@ -41,11 +41,16 @@ export function WorkProgramForm({ departments, periods, initialData }: WorkProgr
     initialData?.status || "PLANNED"
   );
   const [coverImageUrl, setCoverImageUrl] = useState(initialData?.coverImageUrl || "");
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isUploadingMedia) {
+      toast.error("Tunggu hingga unggahan foto selesai terlebih dahulu.");
+      return;
+    }
     setIsLoading(true);
     setErrorMessage("");
 
@@ -154,6 +159,7 @@ export function WorkProgramForm({ departments, periods, initialData }: WorkProgr
           label="Foto / Banner Dokumentasi Proker"
           value={coverImageUrl}
           onChange={setCoverImageUrl}
+          onUploadingChange={setIsUploadingMedia}
         />
       </div>
 
@@ -161,8 +167,12 @@ export function WorkProgramForm({ departments, periods, initialData }: WorkProgr
         <Button type="button" variant="outline" onClick={() => router.back()}>
           Batal
         </Button>
-        <Button type="submit" variant="primary" isLoading={isLoading}>
-          {initialData?.id ? "Simpan Perubahan" : "Tambah Program Kerja"}
+        <Button type="submit" variant="primary" isLoading={isLoading} disabled={isUploadingMedia}>
+          {isUploadingMedia
+            ? "Menunggu Unggahan Foto..."
+            : initialData?.id
+            ? "Simpan Perubahan"
+            : "Tambah Program Kerja"}
         </Button>
       </div>
     </form>

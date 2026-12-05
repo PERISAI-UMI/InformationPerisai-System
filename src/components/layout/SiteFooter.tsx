@@ -8,12 +8,14 @@ export async function SiteFooter() {
 
   const siteTagline =
     settings.site_tagline ||
+    settings.slogan ||
     "Pusat Pengembangan Riset Mahasiswa Universitas Muslim Indonesia";
   const address =
     settings.address ||
+    settings.alamat_sekretariat ||
     "GOR UMI Ruangan No. 10 / Kampus II UMI, Jl. Urip Sumoharjo KM 5, Panaikang, Panakkukang, Makassar, Sulawesi Selatan 90231";
-  const contactEmail = settings.contact_email || "ukmperisai@umi.ac.id";
-  const contactPhone = settings.contact_phone || "+62 812-4489-9985";
+  const contactEmail = settings.contact_email || settings.email_resmi || "ukmperisai@umi.ac.id";
+  const contactPhone = settings.contact_phone || settings.no_telepon_resmi || "+62 812-4489-9985";
   const instagramUrl = settings.instagram_url || "https://instagram.com/ukmperisai_umi";
   const youtubeUrl = settings.youtube_url || "https://youtube.com/@perisaiumi";
   const tiktokUrl = settings.tiktok_url || "https://tiktok.com/@ukmperisaiumi";

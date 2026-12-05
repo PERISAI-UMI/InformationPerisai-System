@@ -24,7 +24,7 @@ export default async function AdminEditOpportunityPage({
     slug: opp.slug,
     organizer: opp.organizer || "PERISAI UMI",
     description: opp.description || "",
-    requirements: null,
+    guideUrl: opp.guideUrl || "",
     linkUrl: opp.registrationUrl || "",
     deadlineAt: parsedDeadline.toISOString().split("T")[0],
     category: (["LOMBA", "BEASISWA", "SEMINAR", "MAGANG"].includes((opp.category || "").toUpperCase())

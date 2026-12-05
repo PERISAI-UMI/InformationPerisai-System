@@ -96,7 +96,15 @@ export async function getAdminMemberById(id: string) {
   const m = await prisma.tKepengurusan.findUnique({
     where: { idKepengurusan: numId },
     include: {
-      anggota: true,
+      anggota: {
+        include: {
+          jurusan: {
+            include: {
+              fakultas: true,
+            },
+          },
+        },
+      },
       jabatan: true,
       departemen: true,
       periode: true,
@@ -109,6 +117,8 @@ export async function getAdminMemberById(id: string) {
     id: String(m.idKepengurusan),
     name: m.anggota?.namaLengkap || "Tanpa Nama",
     nim: m.anggota?.nim || "-",
+    faculty: m.anggota?.jurusan?.fakultas?.namaFakultas || "",
+    major: m.anggota?.jurusan?.namaJurusan || "",
     avatarUrl: m.anggota?.fotoUrl || null,
     roleOrTitle: m.jabatan?.namaJabatan || "Fungsionaris",
     orderIndex: m.urutan,

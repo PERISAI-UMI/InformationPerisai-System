@@ -40,11 +40,16 @@ export function MemberForm({ periods, departments, initialData }: MemberFormProp
   const [avatarUrl, setAvatarUrl] = useState(initialData?.avatarUrl || "");
   const [orderIndex, setOrderIndex] = useState(initialData?.orderIndex ?? 0);
   const [isActive, setIsActive] = useState(initialData?.isActive ?? true);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isUploadingMedia) {
+      toast.error("Tunggu hingga unggahan foto profil selesai terlebih dahulu.");
+      return;
+    }
     setIsLoading(true);
     setErrorMessage("");
 
@@ -169,6 +174,7 @@ export function MemberForm({ periods, departments, initialData }: MemberFormProp
           label="Foto Profil Resmi Pengurus"
           value={avatarUrl}
           onChange={setAvatarUrl}
+          onUploadingChange={setIsUploadingMedia}
         />
       </div>
 
@@ -176,8 +182,12 @@ export function MemberForm({ periods, departments, initialData }: MemberFormProp
         <Button type="button" variant="outline" onClick={() => router.back()}>
           Batal
         </Button>
-        <Button type="submit" variant="primary" isLoading={isLoading}>
-          {initialData?.id ? "Simpan Perubahan" : "Tambah Anggota Pengurus"}
+        <Button type="submit" variant="primary" isLoading={isLoading} disabled={isUploadingMedia}>
+          {isUploadingMedia
+            ? "Menunggu Unggahan Foto..."
+            : initialData?.id
+            ? "Simpan Perubahan"
+            : "Tambah Anggota Pengurus"}
         </Button>
       </div>
     </form>

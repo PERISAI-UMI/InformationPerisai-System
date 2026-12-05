@@ -6,7 +6,7 @@ import { hasPermission } from "@/lib/permissions";
 import { storage } from "@/lib/storage";
 import { writeAuditLog } from "@/lib/audit";
 import type { ActionResponse } from "@/types";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/revalidate";
 
 export async function deleteMediaAction(id: string): Promise<ActionResponse> {
   const session = await getSession();
@@ -28,8 +28,7 @@ export async function deleteMediaAction(id: string): Promise<ActionResponse> {
       resourceId: id,
     });
 
-    revalidatePath("/tentang/sumber-daya");
-    revalidatePath("/admin/gallery");
+    await revalidatePublicPaths(["/tentang/sumber-daya", "/admin/gallery"]);
     return { success: true };
   } catch (err: unknown) {
     return { success: false, message: "Gagal menghapus berkas: " + (err instanceof Error ? err.message : String(err)) };

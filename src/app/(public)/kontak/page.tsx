@@ -19,11 +19,12 @@ function toWhatsAppDigits(phone: string): string {
 
 export default async function KontakPage() {
   const settings = await getPublicSettings();
-  const contactPhone = settings.contact_phone || "+62 812-4489-9985";
+  const contactPhone = settings.contact_phone || settings.no_telepon_resmi || "+62 812-4489-9985";
   const waDigits = toWhatsAppDigits(contactPhone);
-  const contactEmail = settings.contact_email || "ukmperisai@umi.ac.id";
+  const contactEmail = settings.contact_email || settings.email_resmi || "ukmperisai@umi.ac.id";
   const address =
     settings.address ||
+    settings.alamat_sekretariat ||
     "GOR UMI Ruangan No. 10, Kampus II Universitas Muslim Indonesia, Jl. Urip Sumoharjo KM 5, Panaikang, Panakkukang, Makassar, Sulawesi Selatan 90231";
   const instagramUrl = settings.instagram_url || "https://instagram.com/ukmperisai_umi";
   const instagramHandle =
@@ -108,7 +109,7 @@ export default async function KontakPage() {
 
                 <div className="space-y-2 text-xs sm:text-sm text-zinc-300 leading-relaxed pl-0.5">
                   <p className="font-semibold text-white">
-                    {settings.site_name || "UKM PERISAI UMI"}
+                    {settings.site_name || settings.nama_organisasi || "UKM PERISAI UMI"}
                   </p>
                   <p className="text-zinc-400">
                     {address}

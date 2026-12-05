@@ -7,7 +7,7 @@ import { slugify, generateUniqueSlug } from "@/lib/slug";
 import { writeAuditLog } from "@/lib/audit";
 import { postSchema, type PostInput } from "./schema";
 import type { ActionResponse } from "@/types";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/revalidate";
 
 export async function createPostAction(data: PostInput): Promise<ActionResponse> {
   const session = await getSession();
@@ -29,10 +29,12 @@ export async function createPostAction(data: PostInput): Promise<ActionResponse>
       data: {
         judul: parsed.data.title,
         slug,
+        kategori: parsed.data.category || "Berita",
         konten: parsed.data.content,
         ringkasan: parsed.data.excerpt,
         fotoCover: parsed.data.coverImageUrl,
         status: parsed.data.status.toLowerCase(),
+        isFeatured: parsed.data.isFeatured ? 1 : 0,
         penulisId: session.user.id,
         diperbaruiOleh: session.user.id,
         tanggalPublish: isPub ? now : null,
@@ -49,10 +51,12 @@ export async function createPostAction(data: PostInput): Promise<ActionResponse>
       details: { title: post.judul },
     });
 
-    revalidatePath("/");
-    revalidatePath("/kabar");
-    revalidatePath("/activity");
-    revalidatePath("/admin/posts");
+    await revalidatePublicPaths([
+      "/",
+      "/kabar",
+      `/kabar/${post.slug}`,
+      "/admin/posts",
+    ]);
     return { success: true, data: { id: String(post.idBerita), ...post } };
   } catch (err: unknown) {
     return { success: false, message: "Gagal menyimpan postingan: " + (err instanceof Error ? err.message : String(err)) };
@@ -88,10 +92,12 @@ export async function updatePostAction(id: string, data: PostInput): Promise<Act
       data: {
         judul: parsed.data.title,
         slug,
+        kategori: parsed.data.category || existing.kategori || "Berita",
         konten: parsed.data.content,
         ringkasan: parsed.data.excerpt,
         fotoCover: parsed.data.coverImageUrl,
         status: parsed.data.status.toLowerCase(),
+        isFeatured: parsed.data.isFeatured ? 1 : 0,
         tanggalPublish: publishedAt,
         diperbaruiOleh: session.user.id,
         updatedAt: now,
@@ -106,12 +112,13 @@ export async function updatePostAction(id: string, data: PostInput): Promise<Act
       details: { title: updated.judul, status: updated.status },
     });
 
-    revalidatePath("/");
-    revalidatePath("/kabar");
-    revalidatePath("/activity");
-    revalidatePath(`/kabar/${updated.slug}`);
-    revalidatePath(`/activity/${updated.slug}`);
-    revalidatePath("/admin/posts");
+    await revalidatePublicPaths([
+      "/",
+      "/kabar",
+      `/kabar/${existing.slug}`,
+      `/kabar/${updated.slug}`,
+      "/admin/posts",
+    ]);
     return { success: true, data: { id: String(updated.idBerita), ...updated } };
   } catch (err: unknown) {
     return { success: false, message: "Gagal memperbarui postingan: " + (err instanceof Error ? err.message : String(err)) };
@@ -138,10 +145,12 @@ export async function deletePostAction(id: string): Promise<ActionResponse> {
       details: existing ? { title: existing.judul } : undefined,
     });
 
-    revalidatePath("/");
-    revalidatePath("/kabar");
-    revalidatePath("/activity");
-    revalidatePath("/admin/posts");
+    await revalidatePublicPaths([
+      "/",
+      "/kabar",
+      ...(existing?.slug ? [`/kabar/${existing.slug}`] : []),
+      "/admin/posts",
+    ]);
     return { success: true };
   } catch (err: unknown) {
     return { success: false, message: "Gagal menghapus postingan: " + (err instanceof Error ? err.message : String(err)) };

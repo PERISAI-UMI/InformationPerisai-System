@@ -17,6 +17,8 @@ export interface DepartmentFormProps {
     slug?: string;
     code?: string | null;
     description?: string | null;
+    vision?: string | null;
+    mission?: string | null;
     orderIndex?: number;
     logoUrl?: string | null;
   };
@@ -28,13 +30,20 @@ export function DepartmentForm({ initialData }: DepartmentFormProps) {
   const [slug, setSlug] = useState(initialData?.slug || "");
   const [code, setCode] = useState(initialData?.code || "");
   const [description, setDescription] = useState(initialData?.description || "");
+  const [vision, setVision] = useState(initialData?.vision || "");
+  const [mission, setMission] = useState(initialData?.mission || "");
   const [orderIndex, setOrderIndex] = useState(initialData?.orderIndex ?? 0);
   const [logoUrl, setLogoUrl] = useState(initialData?.logoUrl || "");
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isUploadingMedia) {
+      toast.error("Tunggu hingga unggahan logo selesai terlebih dahulu.");
+      return;
+    }
     setIsLoading(true);
     setErrorMessage("");
 
@@ -43,6 +52,8 @@ export function DepartmentForm({ initialData }: DepartmentFormProps) {
       slug: slug || undefined,
       code: code || undefined,
       description: description || undefined,
+      vision: vision || undefined,
+      mission: mission || undefined,
       orderIndex: Number(orderIndex) || 0,
       logoUrl: logoUrl || undefined,
     };
@@ -113,10 +124,27 @@ export function DepartmentForm({ initialData }: DepartmentFormProps) {
           placeholder="Tugas pokok, fungsi, dan fokus bidang departemen..."
         />
 
+        <Textarea
+          label="Visi Departemen (Opsional)"
+          value={vision}
+          onChange={(e) => setVision(e.target.value)}
+          rows={2}
+          placeholder="Pernyataan visi departemen yang tampil di halaman Sumber Daya..."
+        />
+
+        <Textarea
+          label="Misi Departemen (Opsional)"
+          value={mission}
+          onChange={(e) => setMission(e.target.value)}
+          rows={3}
+          placeholder="Poin misi departemen (pisahkan tiap misi dengan baris baru)..."
+        />
+
         <MediaPicker
-          label="Logo / Lambang Departemen"
+          label="Foto Grup / Banner Departemen"
           value={logoUrl}
           onChange={setLogoUrl}
+          onUploadingChange={setIsUploadingMedia}
         />
       </div>
 
@@ -124,8 +152,12 @@ export function DepartmentForm({ initialData }: DepartmentFormProps) {
         <Button type="button" variant="outline" onClick={() => router.back()}>
           Batal
         </Button>
-        <Button type="submit" variant="primary" isLoading={isLoading}>
-          {initialData?.id ? "Simpan Perubahan" : "Tambah Departemen"}
+        <Button type="submit" variant="primary" isLoading={isLoading} disabled={isUploadingMedia}>
+          {isUploadingMedia
+            ? "Menunggu Unggahan Logo..."
+            : initialData?.id
+            ? "Simpan Perubahan"
+            : "Tambah Departemen"}
         </Button>
       </div>
     </form>

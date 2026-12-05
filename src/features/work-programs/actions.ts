@@ -7,7 +7,7 @@ import { slugify, generateUniqueSlug } from "@/lib/slug";
 import { writeAuditLog } from "@/lib/audit";
 import { workProgramSchema, type WorkProgramInput } from "./schema";
 import type { ActionResponse, AuthUser } from "@/types";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/revalidate";
 
 /**
  * Validasi apakah pengguna adalah Kepala Departemen (Kadep)
@@ -81,9 +81,7 @@ export async function createWorkProgramAction(data: WorkProgramInput): Promise<A
       details: { name: proker.namaProker },
     });
 
-    revalidatePath("/");
-    revalidatePath("/tentang/sumber-daya");
-    revalidatePath("/admin/work-programs");
+    await revalidatePublicPaths(["/", "/tentang/sumber-daya", "/admin/work-programs"]);
     return { success: true, data: { id: String(proker.idProker), slug: proker.slug } };
   } catch (err: unknown) {
     return { success: false, message: "Gagal menyimpan program kerja: " + (err instanceof Error ? err.message : String(err)) };
@@ -113,6 +111,8 @@ export async function updateWorkProgramAction(id: string, data: WorkProgramInput
     }
 
     const now = Math.floor(Date.now() / 1000);
+    const slugTarget = parsed.data.slug ? parsed.data.slug : (parsed.data.name || existing.slug);
+    const slug = await generateUniqueSlug("tProker", slugTarget, idNum);
     const deptId = parseInt(parsed.data.departmentId, 10);
     let periodId = parseInt(parsed.data.periodId, 10);
 
@@ -134,6 +134,7 @@ export async function updateWorkProgramAction(id: string, data: WorkProgramInput
 
     const updateData: {
       namaProker: string;
+      slug: string;
       deskripsi: string;
       fotoCover: string | null;
       status: string;
@@ -145,6 +146,7 @@ export async function updateWorkProgramAction(id: string, data: WorkProgramInput
       idPeriode?: number;
     } = {
       namaProker: parsed.data.name,
+      slug,
       deskripsi: parsed.data.description,
       fotoCover: parsed.data.coverImageUrl || null,
       status: parsed.data.status.toLowerCase(),
@@ -170,9 +172,7 @@ export async function updateWorkProgramAction(id: string, data: WorkProgramInput
       details: { name: updated.namaProker, status: updated.status },
     });
 
-    revalidatePath("/");
-    revalidatePath("/tentang/sumber-daya");
-    revalidatePath("/admin/work-programs");
+    await revalidatePublicPaths(["/", "/tentang/sumber-daya", "/admin/work-programs"]);
     return { success: true, data: { id: String(updated.idProker), slug: updated.slug } };
   } catch (err: unknown) {
     return { success: false, message: "Gagal memperbarui program kerja: " + (err instanceof Error ? err.message : String(err)) };
@@ -215,9 +215,7 @@ export async function deleteWorkProgramAction(id: string): Promise<ActionRespons
       details: { name: existing.namaProker },
     });
 
-    revalidatePath("/");
-    revalidatePath("/tentang/sumber-daya");
-    revalidatePath("/admin/work-programs");
+    await revalidatePublicPaths(["/", "/tentang/sumber-daya", "/admin/work-programs"]);
     return { success: true };
   } catch (err: unknown) {
     return { success: false, message: "Gagal menghapus program kerja: " + (err instanceof Error ? err.message : String(err)) };

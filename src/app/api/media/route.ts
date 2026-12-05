@@ -10,13 +10,12 @@ export const dynamic = "force-dynamic";
 // Batas ukuran file ketat: 5 MB (hemat kuota R2 storage)
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-// Tipe file yang diizinkan
+// Tipe file yang diizinkan (SVG ditolak untuk mencegah risiko stored XSS pada bucket publik)
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/gif",
-  "image/svg+xml",
   "application/pdf",
 ]);
 

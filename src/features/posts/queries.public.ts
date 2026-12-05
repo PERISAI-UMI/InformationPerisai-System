@@ -69,12 +69,12 @@ export const getPublishedPosts = cache(async function getPublishedPosts({
       {
         sql: `SELECT
                 b.id_berita, b.judul, b.slug, b.kategori, b.ringkasan, b.foto_cover,
-                b.status, b.tanggal_publish, b.is_featured,
+                b.status, COALESCE(b.tanggal_publish, b.created_at) AS tanggal_publish, b.is_featured,
                 d.id_departemen AS dept_id, d.nama_departemen AS dept_name
               FROM T_Berita b
               LEFT JOIN M_Departemen d ON d.id_departemen = b.id_departemen
               ${whereSql}
-              ORDER BY b.is_featured DESC, b.tanggal_publish DESC
+              ORDER BY b.is_featured DESC, COALESCE(b.tanggal_publish, b.created_at) DESC
               LIMIT ? OFFSET ?`,
         args: [...args, pageSize, skip],
       },

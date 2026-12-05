@@ -6,7 +6,7 @@ import { hasPermission } from "@/lib/permissions";
 import { writeAuditLog } from "@/lib/audit";
 import { periodSchema, type PeriodInput } from "./schema";
 import type { ActionResponse } from "@/types";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicPaths } from "@/lib/revalidate";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export async function createPeriodAction(data: PeriodInput): Promise<ActionResponse> {
@@ -48,7 +48,12 @@ export async function createPeriodAction(data: PeriodInput): Promise<ActionRespo
       resourceId: String(period.idPeriode),
     });
 
-    revalidatePath("/admin/periods");
+    await revalidatePublicPaths([
+      "/",
+      "/tentang",
+      "/tentang/sumber-daya",
+      "/admin/periods",
+    ]);
     return { success: true, data: { id: String(period.idPeriode), ...period } };
   } catch (err: unknown) {
     return { success: false, message: "Gagal menyimpan periode: " + (err instanceof Error ? err.message : String(err)) };
@@ -99,7 +104,12 @@ export async function updatePeriodAction(id: string, data: PeriodInput): Promise
       resourceId: id,
     });
 
-    revalidatePath("/admin/periods");
+    await revalidatePublicPaths([
+      "/",
+      "/tentang",
+      "/tentang/sumber-daya",
+      "/admin/periods",
+    ]);
     return { success: true, data: { id: String(updated.idPeriode), ...updated } };
   } catch (err: unknown) {
     return { success: false, message: "Gagal memperbarui periode: " + (err instanceof Error ? err.message : String(err)) };
@@ -128,7 +138,12 @@ export async function setActivePeriodAction(id: string): Promise<ActionResponse>
       resourceId: id,
     });
 
-    revalidatePath("/admin/periods");
+    await revalidatePublicPaths([
+      "/",
+      "/tentang",
+      "/tentang/sumber-daya",
+      "/admin/periods",
+    ]);
     return { success: true };
   } catch (err: unknown) {
     return { success: false, message: "Gagal mengaktifkan periode: " + (err instanceof Error ? err.message : String(err)) };

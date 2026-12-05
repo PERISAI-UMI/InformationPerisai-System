@@ -67,9 +67,10 @@ export async function markAsReadAction(id: string): Promise<ActionResponse> {
   try {
     await prisma.tPesanMasuk.update({
       where: { idPesan: numId },
-      data: { isRead: 1, dibalasPada: Math.floor(Date.now() / 1000), dibalasOleh: session.user.id },
+      data: { isRead: 1 },
     });
 
+    revalidatePath("/admin", "layout");
     revalidatePath("/admin/inbox");
     return { success: true };
   } catch (err: unknown) {
@@ -95,6 +96,7 @@ export async function deleteMessageAction(id: string): Promise<ActionResponse> {
       resourceId: id,
     });
 
+    revalidatePath("/admin", "layout");
     revalidatePath("/admin/inbox");
     return { success: true };
   } catch (err: unknown) {

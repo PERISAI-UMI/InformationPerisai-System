@@ -32,12 +32,14 @@ export default async function AdminEditPostPage({
           id: post.id,
           title: post.title,
           slug: post.slug,
+          category: post.category,
           content: post.content,
           excerpt: post.excerpt,
           coverImageUrl: post.coverMediaId,
           status: (["DRAFT", "PUBLISHED", "ARCHIVED"].includes(post.status.toUpperCase())
             ? (post.status.toUpperCase() as "DRAFT" | "PUBLISHED" | "ARCHIVED")
             : "DRAFT"),
+          isFeatured: post.isFeatured,
         }}
       />
     </div>
