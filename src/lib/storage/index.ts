@@ -9,12 +9,20 @@
 
 import { S3StorageDriver } from "./s3";
 
+export interface StoredObjectData {
+  body: Uint8Array;
+  contentType: string;
+  etag?: string;
+  contentLength?: number;
+}
+
 export interface StorageDriver {
   upload(
     file: Buffer | Uint8Array,
     filename: string,
     mimeType?: string
   ): Promise<{ url: string; path: string }>;
+  getObject(key: string): Promise<StoredObjectData | null>;
   delete(path: string): Promise<boolean>;
 }
 

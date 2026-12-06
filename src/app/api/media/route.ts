@@ -7,8 +7,8 @@ import prisma from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-// Batas ukuran file ketat: 5 MB (hemat kuota R2 storage)
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+// Batas ukuran file: 10 MB (gambar besar otomatis dikompres di klien sebelum upload)
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 // Tipe file yang diizinkan (SVG ditolak untuk mencegah risiko stored XSS pada bucket publik)
 const ALLOWED_MIME_TYPES = new Set([
@@ -16,8 +16,85 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/png",
   "image/webp",
   "image/gif",
+  "image/avif",
   "application/pdf",
 ]);
+
+function detectMimeFromBuffer(buf: Buffer): string | null {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (
+    buf.length >= 4 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47
+  ) {
+    return "image/png";
+  }
+  if (
+    buf.length >= 4 &&
+    buf[0] === 0x47 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x38
+  ) {
+    return "image/gif";
+  }
+  if (
+    buf.length >= 12 &&
+    buf[0] === 0x52 &&
+    buf[1] === 0x49 &&
+    buf[2] === 0x46 &&
+    buf[3] === 0x46 &&
+    buf[8] === 0x57 &&
+    buf[9] === 0x45 &&
+    buf[10] === 0x42 &&
+    buf[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+  if (
+    buf.length >= 12 &&
+    buf[4] === 0x66 &&
+    buf[5] === 0x74 &&
+    buf[6] === 0x79 &&
+    buf[7] === 0x70 &&
+    buf.subarray(8, 12).toString("ascii") === "avif"
+  ) {
+    return "image/avif";
+  }
+  if (buf.length >= 4 && buf.subarray(0, 4).toString("ascii") === "%PDF") {
+    return "application/pdf";
+  }
+  return null;
+}
+
+function resolveFileMime(file: File, buffer: Buffer): string {
+  const raw = (file.type || "").toLowerCase().split(";")[0].trim();
+  if (raw === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg")) {
+    return "image/svg+xml";
+  }
+  if (raw === "image/jpg") return "image/jpeg";
+  if (ALLOWED_MIME_TYPES.has(raw)) return raw;
+
+  // Fallback magic bytes (menangani browser/OS yang mengirim MIME kosong atau application/octet-stream)
+  const sniffed = detectMimeFromBuffer(buffer);
+  if (sniffed) return sniffed;
+
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  const extMap: Record<string, string> = {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+    gif: "image/gif",
+    avif: "image/avif",
+    pdf: "application/pdf",
+  };
+  return extMap[ext] || raw || "unknown";
+}
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -44,22 +121,29 @@ export async function POST(request: Request) {
       );
     }
 
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const resolvedMime = resolveFileMime(file, buffer);
+
     // Validasi tipe MIME
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+    if (!ALLOWED_MIME_TYPES.has(resolvedMime)) {
       return NextResponse.json(
-        { error: `Tipe berkas tidak didukung: ${file.type}` },
+        {
+          error:
+            resolvedMime === "image/svg+xml"
+              ? "Format SVG tidak diizinkan demi keamanan. Gunakan PNG, JPG, atau WebP."
+              : `Tipe berkas tidak didukung (${resolvedMime}). Gunakan JPG, PNG, WebP, GIF, AVIF, atau PDF.`,
+        },
         { status: 400 }
       );
     }
 
-    const isImage = file.type.startsWith("image/");
-    const buffer = Buffer.from(await file.arrayBuffer());
+    const isImage = resolvedMime.startsWith("image/");
     const originalExt = "." + (file.name.split(".").pop() || "bin").toLowerCase();
 
     // Proses gambar secara atomik tanpa global mutable state (aman untuk upload paralel)
     const processed = isImage
-      ? await processImageWithMeta(buffer, file.type, originalExt, { maxWidth: 1920 })
-      : { buffer, outputExt: originalExt, outputMime: file.type, convertedToWebp: false };
+      ? await processImageWithMeta(buffer, resolvedMime, originalExt, { maxWidth: 1920 })
+      : { buffer, outputExt: originalExt, outputMime: resolvedMime, convertedToWebp: false };
 
     const processedBuffer = processed.buffer;
     const outputExt = processed.outputExt;

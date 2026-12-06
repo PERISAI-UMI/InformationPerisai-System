@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { batchRead } from "@/lib/db";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 export interface PublicDepartmentItem {
   id: string;
@@ -72,7 +73,7 @@ export const getPublicDepartments = cache(async function getPublicDepartments():
         description: String(d.tupoksi_utama || ""),
         vision: String(d.visi || ""),
         mission: String(d.misi || ""),
-        groupPhotoUrl: d.foto_grup ? String(d.foto_grup) : null,
+        groupPhotoUrl: normalizeMediaUrl(d.foto_grup ? String(d.foto_grup) : null),
         programNames,
         isActive: Boolean(d.is_active),
         orderIndex: Number(d.urutan ?? 0),

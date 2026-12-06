@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { queryRead, type SqlArg } from "@/lib/db";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 export interface PublicWorkProgramItem {
   id: string;
@@ -54,8 +55,8 @@ function mapProkerRow(p: RawProkerRow): PublicWorkProgramItem {
     objectives: p.indikator_keberhasilan || null,
     targetDate: p.target_pelaksanaan || null,
     status: p.status,
-    coverImageUrl: p.foto_cover || null,
-    documentationUrl: p.foto_dokumentasi || null,
+    coverImageUrl: normalizeMediaUrl(p.foto_cover),
+    documentationUrl: normalizeMediaUrl(p.foto_dokumentasi),
     department: p.dept_id
       ? {
           id: String(p.dept_id),

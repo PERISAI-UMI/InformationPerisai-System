@@ -17,9 +17,12 @@
 import {
   S3Client,
   PutObjectCommand,
+  GetObjectCommand,
   DeleteObjectCommand,
   type PutObjectCommandInput,
 } from "@aws-sdk/client-s3";
+import { isBlockedR2DevUrl } from "@/lib/media-url";
+import type { StoredObjectData } from "./index";
 
 const globalForS3 = globalThis as unknown as {
   s3Client?: S3Client;
@@ -117,9 +120,10 @@ export class S3StorageDriver {
           "(R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET). " +
           "Menggunakan URL representatif sebagai fallback."
       );
-      const fallbackUrl = this.publicUrl
-        ? `${this.publicUrl.replace(/\/$/, "")}/${key}`
-        : `/uploads/${filename}`;
+      const fallbackUrl =
+        this.publicUrl && !isBlockedR2DevUrl(this.publicUrl)
+          ? `${this.publicUrl.replace(/\/$/, "")}/${key}`
+          : `/api/media/file/${key}`;
       return { url: fallbackUrl, path: key };
     }
 
@@ -139,6 +143,44 @@ export class S3StorageDriver {
 
     const url = this.buildPublicUrl(key);
     return { url, path: key };
+  }
+
+  /**
+   * Ambil objek dari R2/S3 untuk disajikan melalui proxy same-origin `/api/media/file/[...key]`.
+   */
+  async getObject(keyOrUrl: string): Promise<StoredObjectData | null> {
+    if (!this.client || !this.bucket) {
+      return null;
+    }
+
+    const cleanKey = this.normalizeKey(keyOrUrl);
+    try {
+      const response = await this.client.send(
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: cleanKey,
+        })
+      );
+
+      if (!response.Body) {
+        return null;
+      }
+
+      const bytes = await response.Body.transformToByteArray();
+      return {
+        body: bytes,
+        contentType: response.ContentType || "application/octet-stream",
+        etag: response.ETag,
+        contentLength: response.ContentLength ?? bytes.byteLength,
+      };
+    } catch (error) {
+      const name = (error as { name?: string })?.name;
+      if (name === "NoSuchKey" || name === "NotFound") {
+        return null;
+      }
+      console.error(`[storage/s3] Gagal mengambil berkas '${cleanKey}':`, error);
+      return null;
+    }
   }
 
   /**
@@ -170,18 +212,17 @@ export class S3StorageDriver {
 
   /** Bangun URL publik untuk sebuah storage key */
   private buildPublicUrl(key: string): string {
-    if (this.publicUrl) {
+    // Hindari domain *.r2.dev yang diblokir sebagian ISP Indonesia -> gunakan proxy same-origin
+    if (this.publicUrl && !isBlockedR2DevUrl(this.publicUrl)) {
       return `${this.publicUrl.replace(/\/$/, "")}/${key}`;
     }
-    if (this.endpoint) {
-      return `${this.endpoint.replace(/\/$/, "")}/${this.bucket}/${key}`;
-    }
-    return `/${key}`;
+    return `/api/media/file/${key}`;
   }
 
   /**
    * Normalisasi key dari berbagai format:
    * - URL penuh (https://...) → ekstrak path
+   * - Path proxy (/api/media/file/...) → hapus prefix proxy
    * - Path dengan leading slash → hapus slash
    * - Path dengan prefix bucket → hapus prefix
    */
@@ -191,16 +232,21 @@ export class S3StorageDriver {
     if (key.startsWith("http://") || key.startsWith("https://")) {
       try {
         const parsed = new URL(key);
-        key = parsed.pathname.replace(/^\//, "");
-        // Hapus prefix bucket jika ada (mis. "bucket-name/uploads/...")
-        if (this.bucket && key.startsWith(`${this.bucket}/`)) {
-          key = key.slice(this.bucket.length + 1);
-        }
+        key = parsed.pathname.replace(/^\/+/, "");
       } catch {
         key = key.replace(/^https?:\/\/[^/]+\//, "");
       }
     } else {
-      key = key.replace(/^\//, "");
+      key = key.replace(/^\/+/, "");
+    }
+
+    if (key.startsWith("api/media/file/")) {
+      key = key.slice("api/media/file/".length);
+    }
+
+    // Hapus prefix bucket jika ada (mis. "bucket-name/uploads/...")
+    if (this.bucket && key.startsWith(`${this.bucket}/`)) {
+      key = key.slice(this.bucket.length + 1);
     }
 
     return key;

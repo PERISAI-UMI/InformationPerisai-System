@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { batchRead } from "@/lib/db";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 export interface PublicMemberItem {
   id: string;
@@ -44,7 +45,7 @@ export const getPublicActiveMembers = cache(async function getPublicActiveMember
       name: String(p.nama) + (p.gelar ? `, ${String(p.gelar)}` : ""),
       position: String(p.jabatan || ""),
       tier: String(p.kategori || "pembina").toLowerCase(),
-      photoUrl: p.foto_url ? String(p.foto_url) : null,
+      photoUrl: normalizeMediaUrl(p.foto_url ? String(p.foto_url) : null),
       linkedinUrl: p.linkedin ? String(p.linkedin) : null,
       department: null,
       orderIndex: Number(p.urutan ?? idx),
@@ -71,7 +72,7 @@ export const getPublicActiveMembers = cache(async function getPublicActiveMember
           name: String(k.nama_lengkap || ""),
           position: posTitle,
           tier,
-          photoUrl: k.foto_url ? String(k.foto_url) : null,
+          photoUrl: normalizeMediaUrl(k.foto_url ? String(k.foto_url) : null),
           linkedinUrl: k.linkedin ? String(k.linkedin) : null,
           instagramUsername: k.instagram ? String(k.instagram) : null,
           department: k.slug_dept ? { id: String(k.slug_dept), name: deptName } : null,

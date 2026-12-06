@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { hasCustomMediaImage } from "@/lib/media-url";
 import { GOLD, GOLD_SOFT, BG, Sparkle } from "./visuals";
 
 export interface MarqueeItem {
@@ -15,17 +16,8 @@ interface NewsMarqueeSectionProps {
   newsMarqueeItems: MarqueeItem[];
 }
 
-function hasCustomImage(url?: string | null): url is string {
-  return Boolean(
-    url &&
-      !url.includes("og-default") &&
-      !url.endsWith("default.jpg") &&
-      (url.startsWith("http") || url.startsWith("/uploads") || url.startsWith("/images"))
-  );
-}
-
 function NewsMarqueeCard({ card }: { card: MarqueeItem }) {
-  const showImage = hasCustomImage(card.coverImageUrl);
+  const showImage = hasCustomMediaImage(card.coverImageUrl);
 
   return (
     <Link

@@ -1,4 +1,5 @@
 import prisma, { batchRead, type SqlArg } from "@/lib/db";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 export async function getAdminOpportunities({
   page = 1,
@@ -53,8 +54,8 @@ export async function getAdminOpportunities({
         ? Number(op.deadline_pendaftaran)
         : null,
       registrationUrl: op.link_pendaftaran ? String(op.link_pendaftaran) : null,
-      posterMediaId: op.link_poster ? String(op.link_poster) : null,
-      coverImageUrl: op.link_poster ? String(op.link_poster) : null,
+      posterMediaId: normalizeMediaUrl(op.link_poster ? String(op.link_poster) : null),
+      coverImageUrl: normalizeMediaUrl(op.link_poster ? String(op.link_poster) : null),
       status: String(op.status || "published"),
       createdAt: Number(op.created_at ?? 0),
     })),
@@ -85,8 +86,8 @@ export async function getAdminOpportunityById(id: string) {
     deadlineAt: op.deadlinePendaftaran,
     registrationUrl: op.linkPendaftaran,
     guideUrl: op.linkPanduan,
-    posterMediaId: op.linkPoster,
-    coverImageUrl: op.linkPoster,
+    posterMediaId: normalizeMediaUrl(op.linkPoster),
+    coverImageUrl: normalizeMediaUrl(op.linkPoster),
     status: op.status,
     createdAt: op.createdAt,
   };

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { formatDateIndonesian } from "@/lib/dates";
+import { hasCustomMediaImage } from "@/lib/media-url";
 
 export interface OpportunityCardProps {
   opportunity: {
@@ -34,15 +35,8 @@ export function OpportunityCard({
   const daysLeft = opportunity.daysLeft;
   const isUrgent = opportunity.isUrgent ?? false;
 
-  // Cek apakah ada custom image (bukan default /og-default.jpg)
-  const hasCustomImage = Boolean(
-    opportunity.coverImageUrl &&
-      !opportunity.coverImageUrl.includes("og-default") &&
-      !opportunity.coverImageUrl.endsWith("default.jpg") &&
-      (opportunity.coverImageUrl.startsWith("http") ||
-        opportunity.coverImageUrl.startsWith("/uploads") ||
-        opportunity.coverImageUrl.startsWith("/images"))
-  );
+  // Cek apakah ada custom image (bukan default /og-default)
+  const hasCustomImage = hasCustomMediaImage(opportunity.coverImageUrl);
 
   return (
     <article className="group flex flex-col h-full overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-[#202026] shadow-lg transition-all duration-300 hover:-translate-y-1.5 hover:border-[#FFB22C]/60 hover:shadow-[0_0_30px_rgba(255,178,44,0.18)]">

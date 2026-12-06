@@ -1,4 +1,5 @@
 import prisma from "@/lib/db";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 export async function getAdminDepartments() {
   const depts = await prisma.mDepartemen.findMany({
@@ -16,7 +17,7 @@ export async function getAdminDepartments() {
     slug: d.slug,
     code: d.singkatan,
     description: d.deskripsiSingkat || d.tupoksiUtama || "",
-    logoUrl: d.fotoGrup || null,
+    logoUrl: normalizeMediaUrl(d.fotoGrup),
     orderIndex: d.urutan,
     isActive: Boolean(d.isActive),
     _count: {
@@ -40,7 +41,7 @@ export async function getAdminDepartmentById(id: string) {
     slug: d.slug,
     code: d.singkatan,
     description: d.deskripsiSingkat || d.tupoksiUtama || "",
-    logoUrl: d.fotoGrup || null,
+    logoUrl: normalizeMediaUrl(d.fotoGrup),
     orderIndex: d.urutan,
     isActive: Boolean(d.isActive),
     profile: {

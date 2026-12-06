@@ -3,6 +3,7 @@ import { getPublicSettings } from "@/features/settings/queries.public";
 import type { PublicWorkProgramItem } from "@/features/work-programs/queries.public";
 import { toYouTubeEmbedUrl, toYouTubeWatchUrl } from "@/lib/youtube";
 import { formatDateIndonesian, parseDate } from "@/lib/dates";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 import { BG, GOLD, Connector, Sparkle } from "./_components/visuals";
 import { HeroSection } from "./_components/HeroSection";
@@ -79,8 +80,8 @@ export default async function HomePage() {
     objectives: p.indikator_keberhasilan ? String(p.indikator_keberhasilan) : null,
     targetDate: p.target_pelaksanaan ? String(p.target_pelaksanaan) : null,
     status: String(p.status || "rencana"),
-    coverImageUrl: p.foto_cover ? String(p.foto_cover) : null,
-    documentationUrl: p.foto_dokumentasi ? String(p.foto_dokumentasi) : null,
+    coverImageUrl: normalizeMediaUrl(p.foto_cover ? String(p.foto_cover) : null),
+    documentationUrl: normalizeMediaUrl(p.foto_dokumentasi ? String(p.foto_dokumentasi) : null),
     department: p.dept_id
       ? {
           id: String(p.dept_id),
@@ -119,7 +120,7 @@ export default async function HomePage() {
       caption: (excerpt || (publishedIso ? formatDateIndonesian(publishedIso) : "Berita Terbaru")).slice(0, 140),
       tag: String(p.kategori || "Berita"),
       date: publishedIso ? formatDateIndonesian(publishedIso) : "Terbaru",
-      coverImageUrl: p.foto_cover ? String(p.foto_cover) : null,
+      coverImageUrl: normalizeMediaUrl(p.foto_cover ? String(p.foto_cover) : null),
     };
   });
 
@@ -144,7 +145,7 @@ export default async function HomePage() {
         ? `Tenggat: ${formatDateIndonesian(deadlineIso)}`
         : "Terbuka",
       organizer,
-      coverImageUrl: op.link_poster ? String(op.link_poster) : null,
+      coverImageUrl: normalizeMediaUrl(op.link_poster ? String(op.link_poster) : null),
       isOpen,
     };
   });

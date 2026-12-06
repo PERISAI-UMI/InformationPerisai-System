@@ -61,6 +61,37 @@ export class LocalStorageDriver {
     }
   }
 
+  async getObject(filepath: string): Promise<{ body: Uint8Array; contentType: string; contentLength: number } | null> {
+    try {
+      const fs = await import("fs");
+      const path = await import("path");
+      if (!this.uploadDir) this.initDir();
+
+      const filename = path.basename(filepath);
+      const fullPath = path.join(this.uploadDir, filename);
+      if (!fs.existsSync(fullPath)) return null;
+
+      const buf = await fs.promises.readFile(fullPath);
+      const ext = path.extname(filename).toLowerCase();
+      const mimeMap: Record<string, string> = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".gif": "image/gif",
+        ".avif": "image/avif",
+        ".pdf": "application/pdf",
+      };
+      return {
+        body: new Uint8Array(buf),
+        contentType: mimeMap[ext] || "application/octet-stream",
+        contentLength: buf.length,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   async delete(filepath: string): Promise<boolean> {
     try {
       const fs = await import("fs");

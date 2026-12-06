@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { hasCustomMediaImage } from "@/lib/media-url";
 import { GOLD, GOLD_SOFT, BG, Sparkle } from "./visuals";
 
 export interface OpportunityMarqueeItem {
@@ -17,17 +18,8 @@ interface OpportunitiesMarqueeSectionProps {
   opportunityMarqueeItems: OpportunityMarqueeItem[];
 }
 
-function hasCustomImage(url?: string | null): url is string {
-  return Boolean(
-    url &&
-      !url.includes("og-default") &&
-      !url.endsWith("default.jpg") &&
-      (url.startsWith("http") || url.startsWith("/uploads") || url.startsWith("/images"))
-  );
-}
-
 function OpportunityMarqueeCard({ card }: { card: OpportunityMarqueeItem }) {
-  const showImage = hasCustomImage(card.coverImageUrl);
+  const showImage = hasCustomMediaImage(card.coverImageUrl);
   const isOpen = card.isOpen ?? true;
 
   return (

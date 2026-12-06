@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { batchRead, type SqlArg } from "@/lib/db";
 import { parseDate } from "@/lib/dates";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 export interface GetPublicOpportunitiesParams {
   type?: string;
@@ -123,7 +124,7 @@ export const getPublicOpportunities = cache(async function getPublicOpportunitie
           description: plainDesc,
           deadlineAt: parseDate(deadlineSec)?.toISOString() || null,
           registrationUrl: op.link_pendaftaran ? String(op.link_pendaftaran) : null,
-          coverImageUrl: op.link_poster ? String(op.link_poster) : "/og-default.webp",
+          coverImageUrl: normalizeMediaUrl(op.link_poster ? String(op.link_poster) : null) || "/og-default.webp",
           status: String(op.status || "published"),
           isOpen,
           daysLeft,
@@ -201,7 +202,7 @@ export const getPublicOpportunityBySlug = cache(async function getPublicOpportun
         category: String(ro.kategori || "KOMPETISI"),
         organizer: String(ro.penyelenggara || "PERISAI UMI"),
         deadlineAt: parseDate(rDeadline)?.toISOString() || null,
-        coverImageUrl: ro.link_poster ? String(ro.link_poster) : "/og-default.webp",
+        coverImageUrl: normalizeMediaUrl(ro.link_poster ? String(ro.link_poster) : null) || "/og-default.webp",
         isOpen: rIsOpen,
         daysLeft: rDaysLeft,
       };
@@ -218,7 +219,7 @@ export const getPublicOpportunityBySlug = cache(async function getPublicOpportun
       deadlineAt: parseDate(deadlineSec)?.toISOString() || null,
       registrationUrl: op.link_pendaftaran ? String(op.link_pendaftaran) : null,
       guideUrl: op.link_panduan ? String(op.link_panduan) : null,
-      coverImageUrl: op.link_poster ? String(op.link_poster) : "/og-default.webp",
+      coverImageUrl: normalizeMediaUrl(op.link_poster ? String(op.link_poster) : null) || "/og-default.webp",
       status: String(op.status || "published"),
       isOpen,
       daysLeft,

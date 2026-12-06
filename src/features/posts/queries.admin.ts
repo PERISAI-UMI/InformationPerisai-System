@@ -1,4 +1,5 @@
 import prisma, { batchRead, type SqlArg } from "@/lib/db";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 export async function getAdminPosts({ page = 1, pageSize = 8, search = "" } = {}) {
   const safePage = Math.max(1, Number.isFinite(page) ? page : 1);
@@ -43,7 +44,7 @@ export async function getAdminPosts({ page = 1, pageSize = 8, search = "" } = {}
     category: String(p.kategori || "berita"),
     excerpt: p.ringkasan ? String(p.ringkasan) : null,
     content: p.ringkasan ? String(p.ringkasan) : "",
-    coverMediaId: p.foto_cover ? String(p.foto_cover) : null,
+    coverMediaId: normalizeMediaUrl(p.foto_cover ? String(p.foto_cover) : null),
     status: String(p.status || "draft"),
     publishedAt: p.tanggal_publish !== null && p.tanggal_publish !== undefined
       ? Number(p.tanggal_publish)
@@ -82,7 +83,7 @@ export async function getAdminPostById(id: string) {
     category: p.kategori,
     excerpt: p.ringkasan,
     content: p.konten,
-    coverMediaId: p.fotoCover,
+    coverMediaId: normalizeMediaUrl(p.fotoCover),
     documentation: p.fotoDokumentasi,
     status: p.status,
     isFeatured: Boolean(p.isFeatured),

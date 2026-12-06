@@ -1,4 +1,5 @@
 import prisma, { batchRead, type SqlArg } from "@/lib/db";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 export async function getAdminMembers({
   periodId,
@@ -68,7 +69,7 @@ export async function getAdminMembers({
     prn: String(m.id_perisai || ""),
     name: String(m.nama_lengkap || "Tanpa Nama"),
     nim: String(m.nim || "-"),
-    avatarUrl: m.foto_url ? String(m.foto_url) : null,
+    avatarUrl: normalizeMediaUrl(m.foto_url ? String(m.foto_url) : null),
     roleOrTitle: String(m.nama_jabatan || "Fungsionaris"),
     orderIndex: Number(m.urutan ?? 0),
     isActive: String(m.status || "") === "aktif",
@@ -119,7 +120,7 @@ export async function getAdminMemberById(id: string) {
     nim: m.anggota?.nim || "-",
     faculty: m.anggota?.jurusan?.fakultas?.namaFakultas || "",
     major: m.anggota?.jurusan?.namaJurusan || "",
-    avatarUrl: m.anggota?.fotoUrl || null,
+    avatarUrl: normalizeMediaUrl(m.anggota?.fotoUrl),
     roleOrTitle: m.jabatan?.namaJabatan || "Fungsionaris",
     orderIndex: m.urutan,
     isActive: m.status === "aktif",

@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { toast } from "@/components/ui/Toast";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 export interface MediaPickerProps {
   value?: string;
@@ -12,34 +13,127 @@ export interface MediaPickerProps {
   label?: string;
 }
 
+const MAX_CLIENT_UPLOAD_BYTES = 10 * 1024 * 1024;
+const COMPRESS_THRESHOLD_BYTES = 900 * 1024;
+const MAX_DIMENSION = 1920;
+
+async function compressImageIfNeeded(file: File): Promise<File> {
+  // Lewati GIF animasi, PDF, atau non-gambar
+  if (
+    !file.type.startsWith("image/") ||
+    file.type === "image/gif" ||
+    file.type === "image/svg+xml"
+  ) {
+    return file;
+  }
+
+  try {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = objectUrl;
+      });
+
+      const needsResize = img.width > MAX_DIMENSION || img.height > MAX_DIMENSION;
+      const needsCompress = file.size > COMPRESS_THRESHOLD_BYTES;
+      if (!needsResize && !needsCompress) {
+        return file;
+      }
+
+      const scale = Math.min(1, MAX_DIMENSION / Math.max(img.width, img.height));
+      const targetWidth = Math.max(1, Math.round(img.width * scale));
+      const targetHeight = Math.max(1, Math.round(img.height * scale));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return file;
+
+      ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+      const toBlob = (type: string, quality: number) =>
+        new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+
+      const webpBlob = await toBlob("image/webp", 0.84);
+      const outputBlob =
+        webpBlob && webpBlob.type === "image/webp"
+          ? webpBlob
+          : await toBlob("image/jpeg", 0.86);
+
+      if (!outputBlob || (!needsResize && outputBlob.size >= file.size)) {
+        return file;
+      }
+
+      const ext = outputBlob.type === "image/webp" ? ".webp" : ".jpg";
+      const baseName = file.name.replace(/\.[^/.]+$/, "") || "upload";
+      return new File([outputBlob], `${baseName}${ext}`, { type: outputBlob.type });
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch {
+    return file;
+  }
+}
+
 export function MediaPicker({ value, onChange, onUploadingChange, label }: MediaPickerProps) {
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const previewUrl = normalizeMediaUrl(value) || value || "";
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
+
+    setUploadError("");
+
+    if (rawFile.type === "image/svg+xml" || rawFile.name.toLowerCase().endsWith(".svg")) {
+      const msg = "Format SVG tidak didukung demi keamanan. Gunakan JPG, PNG, atau WebP.";
+      setUploadError(msg);
+      toast.error(msg);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
 
     setIsUploading(true);
     onUploadingChange?.(true);
-    const formData = new FormData();
-    formData.append("file", file);
 
     try {
+      const fileToUpload = await compressImageIfNeeded(rawFile);
+
+      if (fileToUpload.size > MAX_CLIENT_UPLOAD_BYTES) {
+        const msg = "Ukuran berkas masih melebihi 10 MB setelah kompresi. Gunakan gambar lebih kecil.";
+        setUploadError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileToUpload);
+
       const res = await fetch("/api/media", {
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.url) {
-        onChange(data.url);
+        onChange(normalizeMediaUrl(data.url) || data.url);
         toast.success("Foto berhasil diunggah!");
       } else {
-        toast.error(data.error || "Gagal mengunggah foto.");
+        const msg = data.error || `Gagal mengunggah foto (HTTP ${res.status}).`;
+        setUploadError(msg);
+        toast.error(msg);
       }
     } catch (err) {
       console.error("Gagal mengunggah media:", err);
-      toast.error("Terjadi kesalahan jaringan saat mengunggah foto.");
+      const msg = "Terjadi kesalahan jaringan saat mengunggah foto.";
+      setUploadError(msg);
+      toast.error(msg);
     } finally {
       setIsUploading(false);
       onUploadingChange?.(false);
@@ -61,8 +155,11 @@ export function MediaPicker({ value, onChange, onUploadingChange, label }: Media
           <Input
             type="text"
             value={value || ""}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder="https://... atau /uploads/..."
+            onChange={(e) => {
+              setUploadError("");
+              onChange(e.target.value);
+            }}
+            placeholder="/api/media/file/... atau https://..."
             className="w-full"
           />
         </div>
@@ -70,7 +167,7 @@ export function MediaPicker({ value, onChange, onUploadingChange, label }: Media
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
             className="hidden"
             onChange={handleFileUpload}
             disabled={isUploading}
@@ -98,22 +195,29 @@ export function MediaPicker({ value, onChange, onUploadingChange, label }: Media
         </div>
       </div>
 
-      {value && (
+      {uploadError && (
+        <p className="text-xs font-medium text-red-400">{uploadError}</p>
+      )}
+
+      {previewUrl && (
         <div className="mt-2 flex items-center gap-3 p-2.5 rounded-xl border border-white/10 bg-[#16161a] max-w-md">
           <div className="relative h-14 w-20 overflow-hidden rounded-lg border border-white/10 bg-black/40 shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={value} alt="Pratinjau" className="h-full w-full object-cover" />
+            <img src={previewUrl} alt="Pratinjau" className="h-full w-full object-cover" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium text-white truncate" title={value}>
-              {value.split("/").pop() || value}
+            <p className="text-xs font-medium text-white truncate" title={previewUrl}>
+              {previewUrl.split("/").pop() || previewUrl}
             </p>
-            <p className="text-[10px] font-mono text-zinc-500 truncate" title={value}>
-              {value}
+            <p className="text-[10px] font-mono text-zinc-500 truncate" title={previewUrl}>
+              {previewUrl}
             </p>
             <button
               type="button"
-              onClick={() => onChange("")}
+              onClick={() => {
+                setUploadError("");
+                onChange("");
+              }}
               className="mt-1 text-[11px] font-semibold text-red-400 hover:text-red-300 transition-colors inline-flex items-center gap-1 cursor-pointer"
             >
               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">

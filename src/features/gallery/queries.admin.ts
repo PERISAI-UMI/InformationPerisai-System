@@ -1,4 +1,5 @@
 import prisma, { batchRead, type SqlArg } from "@/lib/db";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 export async function getAdminGallery({
   page = 1,
@@ -50,7 +51,7 @@ export async function getAdminGallery({
       sizeBytes,
       altText: m.alt_text ? String(m.alt_text) : null,
       createdAt: Number(m.created_at ?? 0),
-      url: m.url ? String(m.url) : `/uploads/${key}`,
+      url: normalizeMediaUrl(m.url ? String(m.url) : null) || `/api/media/file/uploads/${key}`,
       filename: key,
       size: sizeBytes,
       uploader: { name: "Pengurus" },
@@ -81,7 +82,7 @@ export async function getAdminMediaById(id: string) {
     sizeBytes: m.ukuranByte,
     altText: m.altText,
     createdAt: m.createdAt,
-    url: m.url || `/uploads/${m.kunciPenyimpanan}`,
+    url: normalizeMediaUrl(m.url) || `/api/media/file/uploads/${m.kunciPenyimpanan}`,
     filename: m.kunciPenyimpanan,
     size: m.ukuranByte,
     uploader: { name: "Pengurus" },

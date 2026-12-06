@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { batchRead, type SqlArg } from "@/lib/db";
 import { parseDate } from "@/lib/dates";
+import { normalizeMediaUrl } from "@/lib/media-url";
 
 export interface GetPublishedPostsParams {
   page?: number;
@@ -112,7 +113,7 @@ export const getPublishedPosts = cache(async function getPublishedPosts({
         category: String(p.kategori || "Berita"),
         excerpt,
         content: excerpt,
-        coverImageUrl: p.foto_cover ? String(p.foto_cover) : "/og-default.webp",
+        coverImageUrl: normalizeMediaUrl(p.foto_cover ? String(p.foto_cover) : null) || "/og-default.webp",
         status: String(p.status || "published"),
         publishedAt: parseDate(p.tanggal_publish as number | null)?.toISOString() || null,
         isFeatured: Boolean(p.is_featured),
@@ -189,7 +190,7 @@ export const getPublishedPostBySlug = cache(async function getPublishedPostBySlu
         slug: String(rp.slug || ""),
         category: String(rp.kategori || "Berita"),
         excerpt,
-        coverImageUrl: rp.foto_cover ? String(rp.foto_cover) : "/og-default.webp",
+        coverImageUrl: normalizeMediaUrl(rp.foto_cover ? String(rp.foto_cover) : null) || "/og-default.webp",
         publishedAt: parseDate(rp.tanggal_publish as number | null)?.toISOString() || null,
         department: rp.dept_id ? { id: String(rp.dept_id), name: deptName || "" } : null,
         author: { name: deptName || "Pengurus PERISAI UMI" },
@@ -215,7 +216,7 @@ export const getPublishedPostBySlug = cache(async function getPublishedPostBySlu
       author: { name: deptName || "Pengurus PERISAI UMI" },
       readTime: Math.max(2, Math.ceil((content ? content.split(/\s+/).length : 200) / 180)),
       images: p.foto_dokumentasi
-        ? [{ id: "dok-1", url: String(p.foto_dokumentasi), caption: String(p.judul || ""), altText: String(p.judul || ""), sortOrder: 0 }]
+        ? [{ id: "dok-1", url: normalizeMediaUrl(String(p.foto_dokumentasi)) || String(p.foto_dokumentasi), caption: String(p.judul || ""), altText: String(p.judul || ""), sortOrder: 0 }]
         : [],
       relatedPosts,
     };

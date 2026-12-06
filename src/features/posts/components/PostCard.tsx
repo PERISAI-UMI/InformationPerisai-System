@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { formatDateIndonesian } from "@/lib/dates";
+import { hasCustomMediaImage } from "@/lib/media-url";
 
 export interface PostCardProps {
   post: {
@@ -25,15 +26,8 @@ export function PostCard({ post, hrefPrefix = "/activity" }: PostCardProps) {
   const authorName = post.department?.name || post.author?.name || "PERISAI UMI";
   const readTimeMinutes = post.readTime || 3;
 
-  // Cek apakah ada custom image (bukan default /og-default.jpg)
-  const hasCustomImage = Boolean(
-    post.coverImageUrl &&
-      !post.coverImageUrl.includes("og-default") &&
-      !post.coverImageUrl.endsWith("default.jpg") &&
-      (post.coverImageUrl.startsWith("http") ||
-        post.coverImageUrl.startsWith("/uploads") ||
-        post.coverImageUrl.startsWith("/images"))
-  );
+  // Cek apakah ada custom image (bukan default /og-default)
+  const hasCustomImage = hasCustomMediaImage(post.coverImageUrl);
 
   return (
     <article className="group flex flex-col h-full overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-[#202026] shadow-lg transition-all duration-300 hover:-translate-y-1.5 hover:border-[#FFB22C]/60 hover:shadow-[0_0_30px_rgba(255,178,44,0.18)]">
