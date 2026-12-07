@@ -255,10 +255,15 @@ export function mapRoleToCmsRole(namaRole: string): AuthUser["role"] {
   }
 }
 
-// Parameter PBKDF2 yang aman untuk batas CPU 10ms Cloudflare Workers Free Tier (~2ms CPU)
-const EDGE_PBKDF2_ITERATIONS = 10_000;
-const EDGE_PBKDF2_HASH = "SHA-256";
-const EDGE_PBKDF2_BITS = 256;
+// Parameter PBKDF2 standar PSDM (format 97-karakter: <32-hex salt>:<64-hex key>, 100k iterasi SHA-256)
+// Kompatibel 100% dengan Web Crypto API di Cloudflare Workers (batas maksimum PBKDF2 = 100.000 iterasi) & Node.js 20+
+const PSDM_PBKDF2_ITERATIONS = 100_000;
+const PSDM_PBKDF2_HASH = "SHA-256";
+const PSDM_PBKDF2_BITS = 256;
+
+const HEX_REGEX = /^[0-9a-f]+$/i;
+const PSDM_HASH_REGEX = /^[0-9a-f]{32}:[0-9a-f]{64}$/i;
+const LEGACY_SHA256_REGEX = /^[0-9a-f]{64}$/i;
 
 function constantTimeHexEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -276,9 +281,13 @@ async function derivePbkdf2Hex(
   hashAlg: "SHA-256" | "SHA-512",
   keyLengthBits: number
 ): Promise<string | null> {
-  const saltMatch = saltHex.match(/.{1,2}/g);
-  if (!saltMatch) return null;
-  const salt = new Uint8Array(saltMatch.map((b) => parseInt(b, 16)));
+  if (!saltHex || saltHex.length % 2 !== 0 || !HEX_REGEX.test(saltHex)) {
+    return null;
+  }
+  const salt = new Uint8Array(saltHex.length / 2);
+  for (let i = 0; i < salt.length; i++) {
+    salt[i] = parseInt(saltHex.slice(i * 2, i * 2 + 2), 16);
+  }
   const enc = new TextEncoder();
   const keyMaterial = await globalThis.crypto.subtle.importKey(
     "raw",
@@ -298,29 +307,54 @@ async function derivePbkdf2Hex(
 }
 
 /**
- * Verifikasi password terhadap hash yang tersimpan.
+ * Verifikasi password terhadap hash yang tersimpan di `M_Akun.password_hash`.
  *
  * Mendukung format:
- * 1. Versioned Edge PBKDF2 — "pbkdf2$<iters>$<sha256|sha512>$<saltHex>:<keyHex>" (~2ms CPU, aman di Workers Free)
- * 2. Legacy PBKDF2 / scrypt — "<saltHex>:<keyHex>" (backward compatibility akun lama)
- * 3. Legacy SHA-256 hex — 64 karakter hex (seed data awal)
+ * 1. Format PSDM 97-karakter — "<32-hex salt>:<64-hex key>" (PBKDF2-SHA256, 100.000 iterasi, 16-byte raw hex salt, 32-byte key)
+ * 2. Versioned Edge PBKDF2 — "pbkdf2$<iters>$<sha256|sha512>$<saltHex>:<keyHex>" (backward compatibility akun CMS sebelumnya)
+ * 3. Legacy PBKDF2 / scrypt — "<saltHex>:<keyHex>" selain 97-karakter (mis. 161-karakter SHA-512/scrypt)
+ * 4. Legacy SHA-256 hex — 64 karakter hex (seed data awal)
  */
 export async function verifyPassword(
   password: string,
   storedHash: string
 ): Promise<boolean> {
   try {
-    if (!storedHash) return false;
+    if (!storedHash || typeof storedHash !== "string") return false;
+    const normalizedHash = storedHash.trim();
+    if (!normalizedHash) return false;
 
-    // Format 1: Versioned Edge PBKDF2 ("pbkdf2$10000$sha256$saltHex:keyHex")
-    if (storedHash.startsWith("pbkdf2$")) {
-      const segs = storedHash.split("$");
+    // Format 1: Standar PSDM 97-karakter ("<32-hex salt>:<64-hex key>", PBKDF2-SHA256 100k)
+    if (normalizedHash.length === 97 && PSDM_HASH_REGEX.test(normalizedHash)) {
+      const [saltHex, expectedKey] = normalizedHash.split(":");
+      const computedHex = await derivePbkdf2Hex(
+        password,
+        saltHex,
+        PSDM_PBKDF2_ITERATIONS,
+        PSDM_PBKDF2_HASH,
+        PSDM_PBKDF2_BITS
+      );
+      return computedHex !== null && constantTimeHexEqual(computedHex, expectedKey.toLowerCase());
+    }
+
+    // Format 2: Versioned Edge PBKDF2 ("pbkdf2$10000$sha256$saltHex:keyHex")
+    if (normalizedHash.startsWith("pbkdf2$")) {
+      const segs = normalizedHash.split("$");
       if (segs.length !== 4) return false;
       const iterations = Number(segs[1]);
       const algRaw = segs[2].toUpperCase();
       const hashAlg: "SHA-256" | "SHA-512" = algRaw === "SHA512" || algRaw === "SHA-512" ? "SHA-512" : "SHA-256";
-      const [saltHex, expectedKey] = segs[3].split(":");
-      if (!Number.isFinite(iterations) || iterations < 1000 || !saltHex || !expectedKey) {
+      const keyParts = segs[3].split(":");
+      if (keyParts.length !== 2) return false;
+      const [saltHex, expectedKey] = keyParts;
+      if (
+        !Number.isFinite(iterations) ||
+        iterations < 1000 ||
+        !saltHex ||
+        !expectedKey ||
+        expectedKey.length % 2 !== 0 ||
+        !HEX_REGEX.test(expectedKey)
+      ) {
         return false;
       }
       const computedHex = await derivePbkdf2Hex(
@@ -333,21 +367,24 @@ export async function verifyPassword(
       return computedHex !== null && constantTimeHexEqual(computedHex, expectedKey.toLowerCase());
     }
 
-    // Format 2: Legacy PBKDF2 atau scrypt ("salt:hexKey")
-    if (storedHash.includes(":")) {
-      const parts = storedHash.split(":");
+    // Format 3: Legacy PBKDF2 atau scrypt ("salt:hexKey", mis. 161-karakter SHA-512 / scrypt 64-byte)
+    if (normalizedHash.includes(":")) {
+      const parts = normalizedHash.split(":");
       if (parts.length !== 2 || !parts[0] || !parts[1]) return false;
 
       const [saltHex, expectedKey] = parts;
+      if (expectedKey.length % 2 !== 0 || !HEX_REGEX.test(expectedKey)) {
+        return false;
+      }
 
-      // 2a. Verifikasi dengan Web Crypto PBKDF2 (100k iterasi format lama)
+      // 3a. Verifikasi dengan Web Crypto PBKDF2 (100k iterasi format lama)
       try {
         const expectedKeyLengthBits = expectedKey.length * 4;
         const hashAlg = expectedKeyLengthBits > 256 ? "SHA-512" : "SHA-256";
         const computedHexKey = await derivePbkdf2Hex(
           password,
           saltHex,
-          100000,
+          PSDM_PBKDF2_ITERATIONS,
           hashAlg,
           expectedKeyLengthBits
         );
@@ -358,7 +395,7 @@ export async function verifyPassword(
         console.warn("[auth] PBKDF2 verify skipped/failed:", pbkdf2Err);
       }
 
-      // 2b. Fallback legacy scrypt HANYA di Node.js (di Cloudflare Workers scryptSync
+      // 3b. Fallback legacy scrypt HANYA di Node.js (di Cloudflare Workers scryptSync
       // mengonsumsi >35ms CPU & 16MB RAM sehingga melampaui batas Free Tier 10ms -> 500)
       const isWorkers =
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -383,8 +420,8 @@ export async function verifyPassword(
       return false;
     }
 
-    // Format 3: SHA-256 hex (legacy seed data)
-    if (storedHash.length === 64) {
+    // Format 4: SHA-256 hex (legacy seed data)
+    if (LEGACY_SHA256_REGEX.test(normalizedHash)) {
       const encoder = new TextEncoder();
       const data = encoder.encode(password);
       const hashBuffer = await globalThis.crypto.subtle.digest(
@@ -396,7 +433,7 @@ export async function verifyPassword(
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
 
-      return constantTimeHexEqual(sha256Hex, storedHash.toLowerCase());
+      return constantTimeHexEqual(sha256Hex, normalizedHash.toLowerCase());
     }
 
     return false;
@@ -407,8 +444,9 @@ export async function verifyPassword(
 }
 
 /**
- * Buat hash password aman dalam format versioned Edge PBKDF2 (~2ms CPU).
- * 100% kompatibel dengan Cloudflare Workers Free Tier (limit CPU 10ms) & Node.js 20+.
+ * Buat hash password dalam format 97-karakter standar PSDM (`<32-hex salt>:<64-hex key>`),
+ * menggunakan Web Crypto PBKDF2-HMAC-SHA256 (100.000 iterasi, salt 16-byte, key 32-byte).
+ * Kompatibel penuh antara CMS Website, sistem PSDM, Cloudflare Workers, dan Node.js 20+.
  */
 export async function hashPassword(password: string): Promise<string> {
   const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
@@ -418,14 +456,14 @@ export async function hashPassword(password: string): Promise<string> {
   const hexKey = await derivePbkdf2Hex(
     password,
     hexSalt,
-    EDGE_PBKDF2_ITERATIONS,
-    EDGE_PBKDF2_HASH,
-    EDGE_PBKDF2_BITS
+    PSDM_PBKDF2_ITERATIONS,
+    PSDM_PBKDF2_HASH,
+    PSDM_PBKDF2_BITS
   );
   if (!hexKey) {
     throw new Error("Gagal menghasilkan hash kata sandi");
   }
-  return `pbkdf2$${EDGE_PBKDF2_ITERATIONS}$sha256$${hexSalt}:${hexKey}`;
+  return `${hexSalt}:${hexKey}`;
 }
 
 /**
@@ -433,7 +471,7 @@ export async function hashPassword(password: string): Promise<string> {
  */
 export function isLegacyPasswordHash(storedHash: string): boolean {
   if (!storedHash || typeof storedHash !== "string") return false;
-  return !storedHash.includes(":") && storedHash.trim().length === 64;
+  return LEGACY_SHA256_REGEX.test(storedHash.trim());
 }
 
 export { SESSION_COOKIE_NAME as default };

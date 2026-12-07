@@ -1,3 +1,4 @@
+import { pbkdf2Sync } from "node:crypto";
 import {
   hashPassword,
   verifyPassword,
@@ -30,9 +31,14 @@ async function main() {
     const legacySha256 = "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3";
     assert(isLegacyPasswordHash(legacySha256) === true, "Harus mengidentifikasi SHA-256 sebagai legacy hash");
 
-    const scryptHash = "1a2b3c4d5e6f:abcdef0123456789";
-    assert(isLegacyPasswordHash(scryptHash) === false, "scrypt hash tidak boleh dianggap sebagai legacy hash");
+    const psdm97Hash = `${"a".repeat(32)}:${"b".repeat(64)}`;
+    assert(psdm97Hash.length === 97, "Contoh hash PSDM harus tepat 97 karakter");
+    assert(isLegacyPasswordHash(psdm97Hash) === false, "Hash PSDM 97-karakter tidak boleh dianggap legacy SHA-256");
 
+    const versionedHash = `pbkdf2$10000$sha256$${"a".repeat(32)}:${"b".repeat(64)}`;
+    assert(isLegacyPasswordHash(versionedHash) === false, "Hash versioned pbkdf2$ tidak boleh dianggap legacy SHA-256");
+
+    assert(isLegacyPasswordHash("z".repeat(64)) === false, "64 karakter non-hex bukan legacy SHA-256");
     assert(isLegacyPasswordHash("") === false, "String kosong bukan legacy hash");
     assert(isLegacyPasswordHash("short") === false, "String pendek bukan legacy hash");
   });
@@ -49,30 +55,50 @@ async function main() {
     assert(isWrong === false, "Kata sandi yang salah harus ditolak");
   });
 
-
-  // 3. Uji hashing Edge PBKDF2 baru dan verifikasinya
-  await runTest("hashPassword menghasilkan format Edge PBKDF2 yang valid dan dapat diverifikasi", async () => {
+  // 3. Uji hashing format 97-karakter standar PSDM dan verifikasinya
+  await runTest("hashPassword menghasilkan format 97-karakter PSDM (PBKDF2-SHA256 100k) yang kompatibel penuh", async () => {
     const rawPassword = "rahasiaUKMPerisai2026!";
     const newHash = await hashPassword(rawPassword);
 
     assert(typeof newHash === "string", "Hash harus berupa string");
-    assert(newHash.startsWith("pbkdf2$"), "Hash baru harus memakai format versioned pbkdf2$");
-    assert(newHash.includes(":"), "Hash harus memiliki pemisah colon (salt:hexKey)");
+    assert(newHash.length === 97, `Hash PSDM harus tepat 97 karakter, didapat ${newHash.length}`);
+    assert(/^[0-9a-f]{32}:[0-9a-f]{64}$/.test(newHash), "Format harus <32-hex salt>:<64-hex key>");
 
-    const segs = newHash.split("$");
-    assert(segs.length === 4, "Format versioned harus terdiri dari 4 segmen ($)");
-    const parts = segs[3].split(":");
-    assert(parts.length === 2, "Bagian salt:key harus terdiri dari 2 bagian");
-    assert(parts[0].length === 32, "Salt harus 16 bytes (32 hex characters)");
-    assert(parts[1].length === 64, "Derived key SHA-256 harus 32 bytes (64 hex characters)");
+    const [saltHex, keyHex] = newHash.split(":");
+    const expectedFromNode = pbkdf2Sync(
+      rawPassword,
+      Buffer.from(saltHex, "hex"),
+      100_000,
+      32,
+      "sha256"
+    ).toString("hex");
+    assert(keyHex === expectedFromNode, "Derived key harus identik dengan PBKDF2-SHA256 100.000 iterasi PSDM");
 
     assert(isLegacyPasswordHash(newHash) === false, "Hash baru tidak boleh terdeteksi sebagai legacy hash");
 
     const isMatch = await verifyPassword(rawPassword, newHash);
-    assert(isMatch === true, "verifyPassword harus memvalidasi kata sandi terhadap hash baru");
+    assert(isMatch === true, "verifyPassword harus memvalidasi kata sandi terhadap hash 97-karakter");
+
+    const isMatchTrimUpper = await verifyPassword(rawPassword, `  ${newHash.toUpperCase()}  `);
+    assert(isMatchTrimUpper === true, "verifyPassword harus menoleransi whitespace dan hex huruf besar");
 
     const isWrong = await verifyPassword("salahKataSandi", newHash);
-    assert(isWrong === false, "verifyPassword harus menolak kata sandi yang salah terhadap hash baru");
+    assert(isWrong === false, "verifyPassword harus menolak kata sandi yang salah terhadap hash 97-karakter");
+
+    const malformed97 = `${"g".repeat(32)}:${"a".repeat(64)}`;
+    assert((await verifyPassword(rawPassword, malformed97)) === false, "Hash 97-karakter non-hex harus ditolak");
+  });
+
+  // 4. Uji backward compatibility format versioned Edge PBKDF2 (117-karakter akun CMS lama)
+  await runTest("verifyPassword tetap memverifikasi format versioned Edge PBKDF2 (pbkdf2$10000$sha256$...)", async () => {
+    const rawPassword = "akunCmsLama2026";
+    const saltHex = "0123456789abcdef0123456789abcdef";
+    const keyHex = pbkdf2Sync(rawPassword, Buffer.from(saltHex, "hex"), 10_000, 32, "sha256").toString("hex");
+    const legacyCmsHash = `pbkdf2$10000$sha256$${saltHex}:${keyHex}`;
+
+    assert(legacyCmsHash.length === 117, "Format versioned pbkdf2$10000$sha256$ harus 117 karakter");
+    assert((await verifyPassword(rawPassword, legacyCmsHash)) === true, "Harus menerima hash versioned CMS lama");
+    assert((await verifyPassword("salah", legacyCmsHash)) === false, "Harus menolak password salah pada hash versioned");
   });
 
   // 4. Uji Turnstile tanpa secret key (graceful bypass agar admin tidak terkunci jika belum diset)
