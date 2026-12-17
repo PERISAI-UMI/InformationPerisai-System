@@ -42,7 +42,7 @@ export default async function KabarDetailPage({
 
   const coverImage = post.coverImageUrl || "/og-default.webp";
   const authorName = post.department?.name || post.author?.name || "Pengurus PERISAI UMI";
-  const appBaseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://perisai-umi.com").replace(/\/+$/, "");
+  const appBaseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://perisaiumi.web.id").replace(/\/+$/, "");
   const articleUrl = `${appBaseUrl}/kabar/${post.slug}`;
 
   return (

@@ -8,6 +8,11 @@
 	},
 	// Compatibility date: gunakan tanggal yang mendukung nodejs_compat dan workerd stabil
 	"compatibility_date": "2026-08-04",
+	// Custom domain (zona perisaiumi.web.id harus berada di akun Cloudflare yang sama dengan Worker)
+	"routes": [
+		{ "pattern": "perisaiumi.web.id", "custom_domain": true },
+		{ "pattern": "www.perisaiumi.web.id", "custom_domain": true }
+	],
 	"compatibility_flags": [
 		// WAJIB: mengaktifkan modul Node.js (crypto, buffer, stream) di Workers
 		"nodejs_compat"
@@ -47,7 +52,8 @@
 	"vars": {
 		"NODE_ENV": "production",
 		"STORAGE_DRIVER": "r2",
-		"R2_REGION": "auto"
+		"R2_REGION": "auto",
+		"NEXT_PUBLIC_APP_URL": "https://perisaiumi.web.id"
 	}
 	// ============================================================
 	// PERINTAH UNTUK MENDAFTARKAN SECRETS:

@@ -52,18 +52,18 @@ test("revalidatePublicPaths memicu HEAD x-prerender-revalidate ke WORKER_SELF_RE
     },
   };
   process.env.NEXT_PREVIEW_MODE_ID = "test-preview-id-123";
-  process.env.NEXT_PUBLIC_APP_URL = "https://perisai-umi.com";
+  process.env.NEXT_PUBLIC_APP_URL = "https://perisaiumi.web.id";
 
   try {
     await revalidatePublicPaths(["/", "/kabar", "/peluang/asas", "/admin/posts"]);
 
     const calledUrls = new Set(calls.map((c) => c.url));
     assert.deepEqual(calledUrls, new Set([
-      "https://perisai-umi.com/",
-      "https://perisai-umi.com/kabar",
-      "https://perisai-umi.com/activity",
-      "https://perisai-umi.com/peluang/asas",
-      "https://perisai-umi.com/competition/asas",
+      "https://perisaiumi.web.id/",
+      "https://perisaiumi.web.id/kabar",
+      "https://perisaiumi.web.id/activity",
+      "https://perisaiumi.web.id/peluang/asas",
+      "https://perisaiumi.web.id/competition/asas",
     ]));
 
     for (const c of calls) {

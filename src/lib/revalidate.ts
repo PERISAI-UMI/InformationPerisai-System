@@ -57,7 +57,7 @@ async function resolveOrigin(): Promise<string> {
     // Di luar konteks request (misal unit test)
   }
 
-  const configured = process.env.NEXT_PUBLIC_APP_URL || "https://perisai-umi.com";
+  const configured = process.env.NEXT_PUBLIC_APP_URL || "https://perisaiumi.web.id";
   return configured.replace(/\/+$/, "");
 }
 
